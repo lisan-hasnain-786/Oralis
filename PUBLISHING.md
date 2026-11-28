@@ -21,7 +21,7 @@ macOS shows "cannot verify the developer" only for files marked as downloaded fr
 A file fetched by `curl` is not marked. So users install with one line in Terminal:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/raja-763/Oralis/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/lisan-hasnain-786/Oralis/main/install.sh | bash
 ```
 
 It finds the latest release, checks the checksum, installs to Applications, verifies the signature

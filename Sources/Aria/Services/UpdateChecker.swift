@@ -11,8 +11,8 @@ final class UpdateChecker: ObservableObject {
     @Published var releaseURL: URL?
     @Published var checkError: String?
 
-    private let repoAPI = URL(string: "https://api.github.com/repos/raja-763/Oralis/releases/latest")!
-    private let releasesPage = URL(string: "https://github.com/raja-763/Oralis/releases/latest")!
+    private let repoAPI = URL(string: "https://api.github.com/repos/lisan-hasnain-786/Oralis/releases/latest")!
+    private let releasesPage = URL(string: "https://github.com/lisan-hasnain-786/Oralis/releases/latest")!
 
     var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"

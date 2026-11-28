@@ -319,9 +319,9 @@ struct AboutDetailView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
                 VStack(alignment: .leading, spacing: 10) {
-                    LinkRow(label: "View Source on GitHub",   icon: "chevron.left.forwardslash.chevron.right", url: "https://github.com/raja-763/Oralis")
-                    LinkRow(label: "Privacy & Security",     icon: "lock.shield.fill",                       url: "https://github.com/raja-763/Oralis#privacy--security")
-                    LinkRow(label: "Report an Issue",        icon: "exclamationmark.bubble.fill",             url: "https://github.com/raja-763/Oralis/issues")
+                    LinkRow(label: "View Source on GitHub",   icon: "chevron.left.forwardslash.chevron.right", url: "https://github.com/lisan-hasnain-786/Oralis")
+                    LinkRow(label: "Privacy & Security",     icon: "lock.shield.fill",                       url: "https://github.com/lisan-hasnain-786/Oralis#privacy--security")
+                    LinkRow(label: "Report an Issue",        icon: "exclamationmark.bubble.fill",             url: "https://github.com/lisan-hasnain-786/Oralis/issues")
                 }
                 .background(Color.secondary.opacity(0.06))
                 .clipShape(RoundedRectangle(cornerRadius: 12))

@@ -11,12 +11,12 @@ Oralis lets you control your email and calendar entirely by voice — no mouse, 
 Open Terminal and run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/raja-763/Oralis/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/lisan-hasnain-786/Oralis/main/install.sh | bash
 ```
 
 Oralis installs to Applications and opens. Then open **Settings** and paste your own Anthropic
 API key to turn on the AI (and optionally your own ElevenLabs key for natural voices). You can also
-download the DMG from the [Releases page](https://github.com/raja-763/Oralis/releases); its
+download the DMG from the [Releases page](https://github.com/lisan-hasnain-786/Oralis/releases); its
 "READ ME FIRST" file explains the one-time macOS prompt. Oralis currently supports **Gmail only**.
 See [PUBLISHING.md](PUBLISHING.md) and [PRIVACY.md](PRIVACY.md).
 

@@ -28,4 +28,4 @@ Delete Oralis and its folder in `~/Library/Application Support/Oralis` to remove
 Oralis's access at https://myaccount.google.com/permissions at any time.
 
 ## Contact
-Open an issue at https://github.com/raja-763/Oralis/issues
+Open an issue at https://github.com/lisan-hasnain-786/Oralis/issues

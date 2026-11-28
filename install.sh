@@ -1,7 +1,7 @@
 #!/bin/bash
 # Installs the latest Oralis from GitHub, with no macOS security warning.
 #
-#   curl -fsSL https://raw.githubusercontent.com/raja-763/Oralis/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/lisan-hasnain-786/Oralis/main/install.sh | bash
 #
 # Why there is no warning: macOS only shows its "unidentified developer" prompt for files
 # that carry the "downloaded from the internet" mark. A download made by curl is not marked,
@@ -10,7 +10,7 @@
 # Optional: INSTALL_DIR=/some/folder to install somewhere other than /Applications.
 set -euo pipefail
 
-REPO="raja-763/Oralis"
+REPO="lisan-hasnain-786/Oralis"
 INSTALL_DIR="${INSTALL_DIR:-/Applications}"
 APP="$INSTALL_DIR/Oralis.app"
 
