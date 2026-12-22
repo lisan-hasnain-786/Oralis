@@ -6,7 +6,7 @@ Oralis lets you control your email and calendar entirely by voice — no mouse, 
 
 ---
 
-> **Security warning: do not use Oralis 4.1 or anything older. Use [4.2](https://github.com/lisan-hasnain-786/Oralis/releases/latest) instead.** Version 4.1 can send a mail password unencrypted if the mail port is not 993, and can accept fake meeting links that look like Zoom, Google Meet, Teams or Webex. Both are fixed in 4.2.
+> **Security warning: do not use Oralis 4.1 or anything older. Use the [latest version](https://github.com/lisan-hasnain-786/Oralis/releases/latest) instead.** Version 4.1 can send a mail password unencrypted if the mail port is not 993, and can accept fake meeting links that look like Zoom, Google Meet, Teams or Webex. Both are fixed in 4.2 and later.
 
 ## Install (free, no security warning)
 

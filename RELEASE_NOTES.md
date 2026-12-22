@@ -2,10 +2,11 @@ A voice-first assistant for email and calendar, built for blind and visually imp
 
 > **Gmail only for now.** Outlook, iCloud, Yahoo and other accounts are not supported yet.
 
-### Security update: please replace 4.1 and earlier
+### What's new
 
-- **Mail passwords are always encrypted.** Oralis now refuses the unencrypted mail port 143, and uses an encrypted connection on every other port.
-- **Fake meeting links are ignored.** An invite with an address that only looks like Zoom, Google Meet, Teams or Webex is no longer treated as a meeting link.
+- **API keys are hidden in Settings.** Your Anthropic and ElevenLabs keys now show as dots, so nobody can read them if you share your screen. A line under each one tells you that a key is saved.
+
+If you have 4.1 or anything older, please update. Those versions do not have the mail password and meeting link fixes from 4.2.
 
 ### Install (free, no security warning)
 

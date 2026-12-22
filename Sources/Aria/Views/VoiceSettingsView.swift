@@ -592,7 +592,7 @@ struct VoiceSettingsView: View {
                 Text("API Key")
                     .font(.subheadline.weight(.medium))
                 HStack(spacing: 8) {
-                    TextField("sk-ant-…", text: $anthropicKey)
+                    SecureField("sk-ant-…", text: $anthropicKey)   // hidden, so it cannot be read off a shared screen
                         .textFieldStyle(.roundedBorder)
                         .accessibilityLabel("Anthropic API key")
                         .onChange(of: anthropicKey) { _, new in
@@ -613,6 +613,10 @@ struct VoiceSettingsView: View {
                           systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
+                } else {
+                    Label("Your Anthropic key is saved. It is hidden here.", systemImage: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 
@@ -622,7 +626,7 @@ struct VoiceSettingsView: View {
                 Text("Add your own ElevenLabs key to use their natural voices. Their free plan includes monthly credits, and you pay ElevenLabs directly if you use more. Without a key, Oralis uses the voices built into your Mac.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                TextField("Paste your ElevenLabs key", text: $elevenLabsKey)
+                SecureField("Paste your ElevenLabs key", text: $elevenLabsKey)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("ElevenLabs API key, optional")
                     .onChange(of: elevenLabsKey) { _, new in
