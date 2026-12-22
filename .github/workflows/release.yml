@@ -1,0 +1,70 @@
+name: Test and release
+
+# Tests every push. On main, when the version in project.yml has no release yet,
+# also publishes the DMG.
+on:
+  push:
+    branches: [main, "release-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Not a secret: it is inside every copy of the app, and Gmail sign-in uses PKCE. No key belongs in this file.
+  GOOGLE_CLIENT_ID: 750162639251-1jra2m8mtbshiuj40ff8mtj10ma47e1c.apps.googleusercontent.com
+
+jobs:
+  release:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          sed "s/^GOOGLE_OAUTH_CLIENT_ID =.*/GOOGLE_OAUTH_CLIENT_ID = $GOOGLE_CLIENT_ID/" Secrets.xcconfig.example > Secrets.xcconfig
+          xcodegen generate
+      - name: Test
+        run: >
+          xcodebuild test -project Oralis.xcodeproj -scheme Oralis -destination "platform=macOS"
+          CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" ENABLE_HARDENED_RUNTIME=NO
+      - name: Build the DMG
+        run: ./build_dmg.sh
+      - name: Check the DMG
+        run: |
+          version="$(awk '/MARKETING_VERSION:/ {gsub(/"/, "", $2); print $2; exit}' project.yml)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          cp build/Oralis.dmg "build/Oralis-$version.dmg"
+          hdiutil attach "build/Oralis-$version.dmg" -nobrowse -readonly -mountpoint /tmp/dmg
+          plist=/tmp/dmg/Oralis.app/Contents/Info.plist
+          read_key() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
+          test "$(read_key CFBundleShortVersionString)" = "$version"
+          test "$(read_key GOOGLE_OAUTH_CLIENT_ID)" = "$GOOGLE_CLIENT_ID"
+          for key in ANTHROPIC_API_KEY ANTHROPIC_WORKSPACE_ID ELEVENLABS_API_KEY GOOGLE_OAUTH_CLIENT_SECRET; do
+            test -z "$(read_key $key)"
+          done
+          ls /tmp/dmg
+          # Install it the way a person would, start it, and make sure that it stays open.
+          ditto /tmp/dmg/Oralis.app /tmp/try/Oralis.app
+          codesign --verify --deep --strict /tmp/try/Oralis.app
+          open -n /tmp/try/Oralis.app
+          sleep 15
+          pgrep -x Oralis
+          pkill -x Oralis
+          hdiutil detach /tmp/dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Oralis-dmg
+          path: build/Oralis-*.dmg
+      - name: Publish
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already released"
+            exit 0
+          fi
+          gh release create "v$VERSION" "build/Oralis-$VERSION.dmg" --target "$GITHUB_SHA" --title "Oralis $VERSION" --notes-file RELEASE_NOTES.md --latest

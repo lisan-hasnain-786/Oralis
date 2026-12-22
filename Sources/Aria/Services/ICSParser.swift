@@ -91,7 +91,13 @@ enum ICSParser {
         for text in texts {
             let range = NSRange(text.startIndex..., in: text)
             for match in detector.matches(in: text, range: range) {
-                if let url = match.url, let host = url.host, hosts.contains(where: { host.contains($0) }) { return url }
+                // Match the real site or its subdomains only: "zoom.us.example.com" is not Zoom.
+                guard let url = match.url, let host = url.host?.lowercased(),
+                      hosts.contains(where: { host == $0 || host.hasSuffix("." + $0) }),
+                      var parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                      ["http", "https"].contains(parts.scheme?.lowercased() ?? "") else { continue }
+                parts.scheme = "https"   // an address written without https:// is still opened securely
+                if let secure = parts.url { return secure }
             }
         }
         return nil

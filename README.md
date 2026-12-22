@@ -90,13 +90,13 @@ Oralis speaks and listens in over 70 languages including English, Spanish, Frenc
 
 ## Setup
 
-1. Download **Oralis 4.dmg**
+1. Download the DMG from the [latest release](https://github.com/lisan-hasnain-786/Oralis/releases/latest)
 2. Open the DMG and drag **Oralis.app** to Applications
-3. First launch: **right-click → Open** (once, to bypass Gatekeeper on a personal build)
+3. Open it once. macOS blocks it the first time, so go to **System Settings → Privacy & Security** and choose **Open Anyway**
 4. Connect your email account in **Settings → Accounts**
 5. Grant **microphone** and **speech recognition** permission when prompted
 
-> **Note:** Oralis is not signed with an Apple Developer ID (this is a personal build). macOS Gatekeeper will warn you on first launch. Right-click → Open to proceed.
+> **Note:** Oralis is not signed with an Apple Developer ID (this is a personal build). macOS blocks it the first time you open it. You only choose Open Anyway once.
 
 ---
 
@@ -138,8 +138,8 @@ brew install xcodegen
 # Generate Xcode project
 xcodegen generate
 
-# Build and package (strips quarantine automatically)
+# Build and package
 ./build_dmg.sh
 ```
 
-The build script removes the quarantine flag from the DMG, so users never see the Gatekeeper warning.
+People who download the DMG see the macOS warning once. The one-line installer above avoids it.

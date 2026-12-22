@@ -13,11 +13,15 @@ actor IMAPClient {
     // MARK: - Connect + authenticate
 
     func connect(host: String, port: Int) async throws {
+        // Port 143 starts unencrypted, which would send the password in the clear.
+        guard port != 143 else {
+            throw OralisError.apiError("Port 143 is not encrypted, so Oralis will not send your password over it. Use port 993.")
+        }
         let endpoint = NWEndpoint.hostPort(
             host: NWEndpoint.Host(host),
             port: NWEndpoint.Port(integerLiteral: UInt16(port))
         )
-        let params: NWParameters = port == 993 ? .tls : .tcp
+        let params: NWParameters = .tls   // always encrypted, whatever the port
         let conn = NWConnection(to: endpoint, using: params)
         self.connection = conn
 
