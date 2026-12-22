@@ -56,5 +56,10 @@ targets:
     platform: macOS
     sources:
       - Tests/AriaTests
+    settings:
+      base:
+        # The app's Info.plist names a principal class that stops the tests from starting.
+        INFOPLIST_FILE: ""
+        GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Oralis

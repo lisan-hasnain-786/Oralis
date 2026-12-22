@@ -54,7 +54,7 @@ jobs:
           pgrep -x Oralis
           pkill -x Oralis
           hdiutil detach /tmp/dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Oralis-dmg
           path: build/Oralis-*.dmg
