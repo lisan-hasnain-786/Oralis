@@ -1,10 +1,12 @@
-# Oralis 4.0
+# Oralis
 
 **A voice-first macOS assistant for blind and visually-impaired users.**
 
 Oralis lets you control your email and calendar entirely by voice — no mouse, no reading required. Press a keyboard shortcut, speak naturally, and Oralis handles the rest. It uses the web only when you ask it to fill in a form.
 
 ---
+
+> **Security warning: do not use Oralis 4.1 or anything older. Use [4.2](https://github.com/lisan-hasnain-786/Oralis/releases/latest) instead.** Version 4.1 can send a mail password unencrypted if the mail port is not 993, and can accept fake meeting links that look like Zoom, Google Meet, Teams or Webex. Both are fixed in 4.2.
 
 ## Install (free, no security warning)
 
@@ -104,7 +106,7 @@ Oralis speaks and listens in over 70 languages including English, Spanish, Frenc
 
 | Shortcut | Action |
 |----------|--------|
-| **⌘⌥Space** | Open / close Oralis from anywhere |
+| **⌥Space** | Open / close Oralis from anywhere |
 | **⌘⌥L** | Start / stop listening |
 
 ---
