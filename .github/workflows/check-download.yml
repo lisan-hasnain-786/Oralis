@@ -69,6 +69,11 @@ jobs:
       - name: Install with the Terminal one-liner's script
         if: always()
         run: |
+          # GitHub limits anonymous requests per address, and its test machines share addresses.
+          if ! curl -fsS -o /dev/null "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest"; then
+            echo "::warning::Installer not tested on this machine: GitHub's request limit is used up."
+            exit 0
+          fi
           INSTALL_DIR=/tmp/installed bash install.sh
           open -n /tmp/installed/Oralis.app
           sleep 15
