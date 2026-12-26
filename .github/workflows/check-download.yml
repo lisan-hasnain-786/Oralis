@@ -1,7 +1,10 @@
 name: Check the public download
 
+# GitHub's Intel machines are not used: their virtual graphics card crashes Apple's own
+# drawing code. The Intel half of the app is started through Rosetta instead.
+#
 # Downloads the latest released DMG the way a person would and opens it on each macOS
-# version that Oralis supports. It only reads the release; it never publishes anything.
+# version that GitHub has test machines for. It only reads the release; it never publishes anything.
 on:
   workflow_dispatch:
   release:
@@ -17,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel, macos-26]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -54,7 +57,15 @@ jobs:
             exit 1
           fi
           pkill -x Oralis
-          system_profiler SPAudioDataType | head -30
+      - name: Open the Intel half of the app
+        if: always()
+        run: |
+          arch -x86_64 /usr/bin/true
+          file /tmp/try/Oralis.app/Contents/MacOS/Oralis
+          arch -x86_64 /tmp/try/Oralis.app/Contents/MacOS/Oralis > /tmp/shots/intel.txt 2>&1 &
+          sleep 20
+          pgrep -x Oralis || { cat /tmp/shots/intel.txt; exit 1; }
+          pkill -x Oralis
       - name: Install with the Terminal one-liner's script
         if: always()
         run: |

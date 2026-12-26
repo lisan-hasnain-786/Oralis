@@ -28,7 +28,7 @@ It finds the latest release, checks the checksum, installs to Applications, veri
 and opens Oralis. Put this line at the top of your README and release notes.
 
 People who prefer the DMG can still use it: the "READ ME FIRST" file inside explains the one-time
-right-click Open step.
+Open Anyway step in System Settings.
 
 *The only way to remove the warning for DMG downloads is Apple's Developer ID and notarization
 (US$99 a year). It is optional. `build_dmg.sh` is already set up for it: set `DEVELOPER_ID` and
