@@ -45,12 +45,12 @@ jobs:
           if ! pgrep -x Oralis; then
             echo "--- run directly"
             /tmp/try/Oralis.app/Contents/MacOS/Oralis > /tmp/shots/out.txt 2>&1 & p=$!
-            sleep 15; kill $p 2>/dev/null; wait $p; echo "exit $?"
-            tail -60 /tmp/shots/out.txt
+            sleep 15; kill $p 2>/dev/null; wait $p || echo "exit $?"
+            tail -c 6000 /tmp/shots/out.txt
             sleep 15
-            log show --last 2m --style compact --predicate 'process == "Oralis" OR eventMessage CONTAINS "com.oralis.app"' | grep -iE 'error|fault|exception|crash|terminat|exit|kill|denied' | tail -40
+            log show --last 2m --style compact --predicate 'process == "Oralis" OR eventMessage CONTAINS "com.oralis.app"' | grep -iE 'error|fault|exception|crash|terminat|exit|kill|denied' | tail -40 || true
             ls ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports
-            cat ~/Library/Logs/DiagnosticReports/Oralis* | head -c 9000
+            cat ~/Library/Logs/DiagnosticReports/Oralis* | head -c 25000 || true
             exit 1
           fi
           pkill -x Oralis
@@ -76,7 +76,7 @@ jobs:
           (open -n /tmp/try/Oralis.app || true) &
           sleep 15
           screencapture -x /tmp/shots/downloaded.png || true
-          pgrep -x Oralis && echo "running with the download mark" || echo "blocked with the download mark"
+          pgrep -x Oralis && echo "process waits behind the macOS warning" || echo "process did not start"
           pkill -x Oralis || true
       - uses: actions/upload-artifact@v6
         if: always()
