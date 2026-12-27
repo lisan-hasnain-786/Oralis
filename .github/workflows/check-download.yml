@@ -7,8 +7,11 @@ name: Check the public download
 # version that GitHub has test machines for. It only reads the release; it never publishes anything.
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+  # A release made by another workflow does not start workflows itself, so follow that one.
+  workflow_run:
+    workflows: ["Test and release"]
+    types: [completed]
+    branches: [main]
   pull_request:
     paths: [".github/workflows/check-download.yml", "build_dmg.sh", "install.sh"]
 
@@ -17,6 +20,7 @@ permissions:
 
 jobs:
   open:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     strategy:
       fail-fast: false
       matrix:
