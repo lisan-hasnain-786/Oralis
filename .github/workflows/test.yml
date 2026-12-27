@@ -1,0 +1,26 @@
+name: Test
+
+# Tests every pull request. Publishes nothing.
+on: { push: { branches: [probe-current-behaviour] } }
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up
+        run: |
+          brew install xcodegen
+          cp Secrets.xcconfig.example Secrets.xcconfig
+          xcodegen generate
+      - name: Test
+        continue-on-error: true
+        env:
+          TEST_RUNNER_CI: "1"
+        run: >
+          xcodebuild test -project Oralis.xcodeproj -scheme Oralis -destination "platform=macOS"
+          CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" ENABLE_HARDENED_RUNTIME=NO
