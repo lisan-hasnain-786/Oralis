@@ -45,7 +45,10 @@ final class UnsubscribeBrowser: NSObject, WKNavigationDelegate {
         var lastClick = ""
         for _ in 0..<4 {
             try? await Task.sleep(nanoseconds: 1_500_000_000)       // let the page's scripts render
-            if Self.looksUnsubscribed(await pageText()) { return .confirmed }
+            // Before anything is clicked, a page often says what will happen ("you will no longer
+            // receive..."), so only a statement that it is done counts.
+            let text = await pageText()
+            if clicked ? Self.looksUnsubscribed(text) : Self.saysAlreadyUnsubscribed(text) { return .confirmed }
             let result = await evaluate(Self.clickScript)
             guard result.hasPrefix("clicked:") else { break }
             clicked = true
@@ -56,7 +59,7 @@ final class UnsubscribeBrowser: NSObject, WKNavigationDelegate {
 
         try? await Task.sleep(nanoseconds: 1_000_000_000)
         let finalText = await pageText()
-        if Self.looksUnsubscribed(finalText) { return .confirmed }
+        if clicked ? Self.looksUnsubscribed(finalText) : Self.saysAlreadyUnsubscribed(finalText) { return .confirmed }
         let summary = Self.summary(of: finalText)
         oralisLog("unsubscribe: page did not clearly confirm (clicked \(clicked ? "'" + lastClick + "'" : "nothing"))")
         return clicked ? .clicked(summary) : .noAction(summary)
@@ -110,8 +113,21 @@ final class UnsubscribeBrowser: NSObject, WKNavigationDelegate {
         "has been unsubscribed", "unsubscribed from",
     ]
 
+    nonisolated private static let donePhrases = [
+        "you have been unsubscribed", "you've been unsubscribed", "you are unsubscribed",
+        "you are now unsubscribed", "successfully unsubscribed", "unsubscribed successfully",
+        "you have successfully unsubscribed", "you've unsubscribed", "you have unsubscribed",
+        "you're unsubscribed", "has been unsubscribed", "we've removed", "we have removed",
+    ]
+
+    /// True only for wording that says the person is unsubscribed now.
+    nonisolated static func saysAlreadyUnsubscribed(_ text: String) -> Bool {
+        let t = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        return donePhrases.contains { t.contains($0) }
+    }
+
     nonisolated static func looksUnsubscribed(_ text: String) -> Bool {
-        let t = text.lowercased()
+        let t = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
         return successPhrases.contains { t.contains($0) }
     }
 

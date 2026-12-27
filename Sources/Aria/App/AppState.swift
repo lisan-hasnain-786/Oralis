@@ -51,7 +51,11 @@ final class AppState: ObservableObject {
     }
 
     private static func senderName(_ t: EmailThread) -> String {
-        guard let sender = t.participants.first else { return "unknown" }
+        guard let sender = t.latestReceived?.from ?? t.participants.first else { return "unknown" }
+        return spokenName(sender)
+    }
+
+    private static func spokenName(_ sender: EmailAddress) -> String {
         // Spoken form: the display name only, without the address in angle brackets.
         var name = sender.name.isEmpty ? sender.address : sender.name
         if let bracket = name.firstIndex(of: "<"), bracket > name.startIndex {
@@ -92,7 +96,7 @@ final class AppState: ObservableObject {
     // MARK: - Conversation mode
     @Published var isConversationMode = false
     @Published var isProcessingResponse = false   // true while awaiting AI reply
-    private var globalHotkeyMonitor: Any?
+    private var globalHotkey: GlobalHotKey?
     private var localHotkeyMonitor: Any?
 
     // MARK: - Notifications
@@ -154,22 +158,21 @@ final class AppState: ObservableObject {
 
     // Global hotkey: Option+Space activates Oralis from anywhere on the Mac
     private func registerGlobalHotkey() {
-        globalHotkeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            // Option+Space (keyCode 49)
-            guard event.keyCode == 49, event.modifierFlags.contains(.option),
-                  !event.modifierFlags.contains(.command),
-                  !event.modifierFlags.contains(.shift) else { return }
+        // A registered hot key needs no permission. Watching every key press, as before, only works
+        // with Accessibility access, which Oralis never asked for, so the shortcut did nothing.
+        globalHotkey = GlobalHotKey { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 NSApp.activate(ignoringOtherApps: true)
                 self.interruptOrToggleConversation()
             }
         }
-        // Same key while Oralis itself is the front app.
+        guard globalHotkey == nil else { return }
+        oralisLog("hotkey: macOS refused Option+Space; it works only while Oralis is in front")
         localHotkeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.keyCode == 49, event.modifierFlags.contains(.option),
-                  !event.modifierFlags.contains(.command),
-                  !event.modifierFlags.contains(.shift) else { return event }
+            // Exactly Option: Control+Option+Space is how VoiceOver presses a button.
+            guard event.keyCode == 49,
+                  event.modifierFlags.intersection([.command, .shift, .control, .option]) == .option else { return event }
             Task { @MainActor [weak self] in self?.interruptOrToggleConversation() }
             return nil
         }
@@ -189,10 +192,12 @@ final class AppState: ObservableObject {
         }
     }
 
-    /// Name used in the greeting. Change it with: defaults write com.oralis.app oralis.userName "Name"
-    private var userName: String {
-        let stored = UserDefaults.standard.string(forKey: "oralis.userName") ?? ""
-        return stored.isEmpty ? "Hasnain" : stored
+    /// The name is optional and is set in Settings, under Voice.
+    static let userNameKey = "oralis.userName"
+
+    static func greeting(name: String?) -> String {
+        let name = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "Hi, how can I help you?" : "Hi \(name), how can I help you?"
     }
 
     func startConversationMode() {
@@ -200,7 +205,7 @@ final class AppState: ObservableObject {
         // Greet first; the conversation loop opens the microphone as soon as the greeting ends,
         // and the user can talk over it.
         isConversationMode = true
-        readAloud("Hi \(userName), how can I help you?")
+        readAloud(Self.greeting(name: UserDefaults.standard.string(forKey: Self.userNameKey)))
     }
 
     func stopConversationMode() {
@@ -249,16 +254,42 @@ final class AppState: ObservableObject {
 
     func loadAccounts() {
         accounts = AccountStore.shared.loadAll()
-        selectedAccount = accounts.first
-        if let first = selectedAccount {
-            // Show the last-seen inbox instantly; the fresh copy replaces it moments later.
-            if let cached = Self.readInboxCache(for: first), !cached.isEmpty {
-                if first.provider == .gmail { GmailService.register(cached) }
-                threads = cached
-                oralisLog("inbox: \(cached.count) threads restored from cache")
-            }
-            inboxTask = Task { await refreshInbox(for: first) }
+        if let first = accounts.first { open(first) }
+    }
+
+    /// Switches to an account and shows its mail, never the previous account's.
+    func select(_ account: EmailAccount) {
+        guard account.id != selectedAccount?.id else { return }
+        open(account)
+    }
+
+    private func open(_ account: EmailAccount) {
+        selectedAccount = account
+        clearMail()
+        // Show the last-seen inbox instantly; the fresh copy replaces it moments later.
+        if let cached = Self.readInboxCache(for: account), !cached.isEmpty {
+            if account.provider == .gmail { GmailService.register(cached) }
+            threads = cached
+            oralisLog("inbox: \(cached.count) threads restored from cache")
         }
+        inboxTask = Task { await refreshInbox(for: account) }
+    }
+
+    private func clearMail() {
+        inboxTask?.cancel()
+        threads = []
+        spamThreads = []
+        searchResults = []
+        selectedThread = nil
+        selectedThreadIDs = []
+        inboxProblem = nil
+    }
+
+    /// Deletes everything saved for an account: its login and its stored inbox.
+    private static func forget(_ account: EmailAccount) {
+        KeychainService.forget(account.id)
+        GmailService.forget(account.id)
+        if let url = inboxCacheURL(for: account) { try? FileManager.default.removeItem(at: url) }
     }
 
     private var inboxTask: Task<Void, Never>?
@@ -296,23 +327,23 @@ final class AppState: ObservableObject {
     func addAccount(_ account: EmailAccount) {
         // Signing in again with the same address replaces the old entry and its stale login.
         for old in accounts where old.emailAddress.lowercased() == account.emailAddress.lowercased() {
-            KeychainService.shared.delete(key: "oauth.access.\(old.id)")
-            KeychainService.shared.delete(key: "oauth.refresh.\(old.id)")
-            KeychainService.shared.delete(key: "oauth.expiry.\(old.id)")
+            Self.forget(old)
         }
         accounts.removeAll { $0.emailAddress.lowercased() == account.emailAddress.lowercased() }
         accounts.append(account)
         AccountStore.shared.save(accounts)
-        selectedAccount = account
-        Task { await refreshInbox(for: account) }
+        open(account)
     }
 
     func removeAccount(_ account: EmailAccount) {
         accounts.removeAll { $0.id == account.id }
         AccountStore.shared.save(accounts)
         if selectedAccount?.id == account.id {
-            selectedAccount = accounts.first
+            selectedAccount = nil
+            clearMail()
+            if let next = accounts.first { open(next) }
         }
+        Self.forget(account)
     }
 
     // MARK: - Inbox
@@ -326,15 +357,19 @@ final class AppState: ObservableObject {
             // Newest few first so the inbox is usable within seconds, then the rest.
             if threads.isEmpty {
                 let first = try await service.fetchThreads(limit: 5)
+                guard account.id == selectedAccount?.id else { return }
                 if !first.isEmpty { threads = first }
                 oralisLog("inbox: first \(first.count) threads ready")
             }
             let fetched = try await service.fetchThreads(limit: 25)
+            // The account may have been switched or removed while its mail was loading.
+            guard account.id == selectedAccount?.id else { return }
             threads = fetched
             writeInboxCache(fetched, for: account)
             inboxProblem = nil
             oralisLog("inbox: loaded \(fetched.count) threads")
         } catch {
+            guard account.id == selectedAccount?.id else { return }
             let detail = String(describing: error)
             oralisLog("inbox: load failed: \(detail.prefix(300))")
             if detail.contains("Quota exceeded") || detail.contains("rateLimitExceeded") {
@@ -572,9 +607,9 @@ final class AppState: ObservableObject {
         // ── Email ─────────────────────────────────────────────────────────
         case .readEmail(let threadID):
             if let thread = knownThread(threadID),
-               let msg = thread.messages.first {
+               let msg = thread.latestReceived {
                 let prefs = speech.preferences
-                if prefs.readEmailSummaryOnly {
+                if prefs.readEmailSummaryOnly || prefs.emailReadOrder == .summaryOnly {
                     // Ask AI for a summary instead of reading the full body
                     let body = msg.bodyPlain.isEmpty ? msg.subject : msg.bodyPlain
                     sendAgentMessage("Summarize this email in one sentence:\n\(body.prefix(2000))")
@@ -589,14 +624,14 @@ final class AppState: ObservableObject {
 
         case .summarize(let threadID):
             if let thread = knownThread(threadID),
-               let msg = thread.messages.first {
+               let msg = thread.latestReceived {
                 let body = msg.bodyPlain.isEmpty ? msg.subject : msg.bodyPlain
                 sendAgentMessage("Please summarize this email in 2-3 sentences:\n\(body.prefix(2000))")
             }
 
         case .triage:
             let unread = threads.filter { !$0.isRead }.count
-            let top = threads.prefix(3).map { "\($0.subject) from \($0.participants.first?.display ?? "unknown")" }.joined(separator: "; ")
+            let top = threads.prefix(3).map { "\($0.subject) from \(Self.senderName($0))" }.joined(separator: "; ")
             readAloud("You have \(unread) unread emails. Top threads: \(top).")
 
         case .delete(let ids):
@@ -609,32 +644,24 @@ final class AppState: ObservableObject {
 
         case .reply(let threadID, let body):
             guard let account = selectedAccount else { return }
-            guard let thread = knownThread(threadID), let msg = thread.messages.last ?? thread.messages.first else {
+            guard let thread = knownThread(threadID), let draft = DraftMessage.reply(to: thread, body: body) else {
                 readAloud("I couldn't find the email you want to reply to.")
                 return
             }
-            let draft = DraftMessage(
-                to: [msg.from],
-                subject: thread.subject.hasPrefix("Re:") ? thread.subject : "Re: \(thread.subject)",
-                body: body,
-                replyToMessageID: msg.remoteID
-            )
-            await sendEmail(draft, via: account, success: "Reply sent to \(Self.senderName(thread)).")
+            await sendEmail(draft, via: account,
+                            success: "Reply sent to \(draft.to.map(Self.spokenName).joined(separator: " and ")).")
 
         case .forward(let threadID, let toAddress, let body):
             guard let account = selectedAccount else { return }
-            guard let thread = knownThread(threadID), let msg = thread.messages.last ?? thread.messages.first else {
+            guard let thread = knownThread(threadID) else {
                 readAloud("I couldn't find the email you want to forward.")
                 return
             }
-            guard let address = await emailAddress(for: toAddress) else { return }
-            let draft = DraftMessage(
-                to: [address],
-                subject: thread.subject.hasPrefix("Fwd:") ? thread.subject : "Fwd: \(thread.subject)",
-                body: body,
-                forwardOfMessageID: msg.remoteID
-            )
-            await sendEmail(draft, via: account, success: "Forwarded to \(address.name.isEmpty ? address.address : address.name).")
+            guard let address = await emailAddress(for: toAddress),
+                  let draft = DraftMessage.forward(thread, to: address, body: body) else { return }
+            let attachments = thread.latestReceived?.attachmentCount ?? 0
+            await sendEmail(draft, via: account, success: "Forwarded to \(address.name.isEmpty ? address.address : address.name)"
+                            + (attachments == 0 ? "." : ", but without its \(attachments == 1 ? "attachment" : "\(attachments) attachments"). Use Gmail to send those."))
 
         case .draft(let to, let subject, let body):
             guard let account = selectedAccount else { return }
@@ -792,14 +819,22 @@ final class AppState: ObservableObject {
         // ── Calendar ─────────────────────────────────────────────────────
         case .listCalendar(let days):
             await requestCalendarAccessWithGuidance()
-            let events = (try? await CalendarService.shared.upcomingEvents(days: days)) ?? []
-            let summary = CalendarService.shared.formatEventSummary(events)
+            let summary: String
+            do {
+                summary = CalendarService.shared.formatEventSummary(
+                    try await CalendarService.shared.upcomingEvents(days: days), days: days)
+            } catch {
+                summary = error.localizedDescription
+            }
             agentMessages.append(AgentMessage(role: .assistant, content: summary))
             readAloud(summary)
 
         case .createEvent(let title, let dateStr, let duration):
             await requestCalendarAccessWithGuidance()
-            let eventDate = parseDate(dateStr) ?? Date().addingTimeInterval(3600)
+            guard let eventDate = Self.parseDate(dateStr) else {
+                readAloud("I couldn't tell when \(title) should be, so I haven't added it. What day and time?")
+                return
+            }
             do {
                 try await CalendarService.shared.createEvent(title: title, startDate: eventDate, durationMinutes: duration)
                 await loadCalendarSummary()
@@ -840,9 +875,15 @@ final class AppState: ObservableObject {
                 readAloud("Tell me which event to delete.")
                 return
             }
+            let day = Self.parseDate(dateStr)
+            // Without the day, every event with that title would go.
+            guard dateStr.isEmpty || day != nil else {
+                readAloud("I couldn't tell which day you meant, so I haven't deleted \(title). Which day is it on?")
+                return
+            }
             await requestCalendarAccessWithGuidance()
             do {
-                let removed = try await CalendarService.shared.deleteEvents(titleContains: title, on: dateStr.isEmpty ? nil : parseDate(dateStr))
+                let removed = try await CalendarService.shared.deleteEvents(titleContains: title, on: day)
                 await loadCalendarSummary()
                 if removed.isEmpty {
                     readAloud("I couldn't find an event called \(title) on your calendar.")
@@ -1071,7 +1112,7 @@ final class AppState: ObservableObject {
 
     // Build the spoken string for reading an email according to user preferences
     private func emailReadParts(thread: EmailThread, msg: EmailMessage, prefs: VoicePreferences) -> String {
-        let sender  = thread.participants.first?.display ?? "Unknown sender"
+        let sender  = msg.from.display
         let subject = thread.subject
         let date    = SpokenTime.when(msg.date)
         let body    = msg.bodyPlain.isEmpty ? "(No body)" : String(msg.bodyPlain.prefix(1500))
@@ -1136,7 +1177,7 @@ final class AppState: ObservableObject {
         }
     }
 
-    private func parseDate(_ raw: String) -> Date? {
+    static func parseDate(_ raw: String) -> Date? {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let iso = ISO8601DateFormatter()
         if let d = iso.date(from: s) { return d }

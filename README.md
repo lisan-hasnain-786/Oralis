@@ -106,20 +106,14 @@ Oralis speaks and listens in over 70 languages including English, Spanish, Frenc
 
 | Shortcut | Action |
 |----------|--------|
-| **⌥Space** | Open / close Oralis from anywhere |
+| **⌥Space** | Start / end a conversation from anywhere |
 | **⌘⌥L** | Start / stop listening |
 
 ---
 
-## AI Assistant (Optional)
+## AI Assistant
 
-For the AI features (summarize, draft, triage), add your Anthropic API key to `Secrets.xcconfig`:
-
-```
-ANTHROPIC_API_KEY = sk-ant-...your key here...
-```
-
-Get a key at [console.anthropic.com](https://console.anthropic.com). The app works without it — voice commands for navigation, reading, and playback are always available.
+Oralis needs your own Anthropic API key to understand what you say or type. Add it in **Settings → Voice**. Get a key at [console.anthropic.com](https://console.anthropic.com).
 
 ---
 

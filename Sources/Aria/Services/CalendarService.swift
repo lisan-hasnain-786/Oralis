@@ -8,6 +8,9 @@ final class CalendarService {
     static let shared = CalendarService()
     private let store = EKEventStore()
 
+    /// `notAuthenticated` would tell the user to sign in to their email.
+    static let noAccess = OralisError.apiError("Oralis isn't allowed to use your calendar. You can allow it in System Settings, Privacy and Security, Calendars.")
+
     func requestAccess() async -> Bool {
         // Never re-prompt: only ask when the user has not decided yet.
         switch EKEventStore.authorizationStatus(for: .event) {
@@ -32,7 +35,7 @@ final class CalendarService {
     /// Add an accepted invite to the user's calendar (once: the same invite is not added twice).
     func addInvite(_ invite: CalendarInvite) async throws {
         guard await requestAccess() else {
-            throw OralisError.notAuthenticated
+            throw Self.noAccess
         }
         let window = store.predicateForEvents(withStart: invite.startDate.addingTimeInterval(-60),
                                               end: invite.startDate.addingTimeInterval(60), calendars: nil)
@@ -51,7 +54,7 @@ final class CalendarService {
     /// Deletes events whose title contains `titleContains` (optionally only on one day).
     /// Returns a spoken description of each event removed.
     func deleteEvents(titleContains: String, on day: Date? = nil) async throws -> [String] {
-        guard await requestAccess() else { throw OralisError.notAuthenticated }
+        guard await requestAccess() else { throw Self.noAccess }
         let cal = Calendar.current
         let start = day.map { cal.startOfDay(for: $0) } ?? cal.date(byAdding: .day, value: -30, to: Date())!
         let end = day.map { cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: $0))! }
@@ -84,7 +87,7 @@ final class CalendarService {
 
     /// All upcoming events within `days` days, sorted by start date.
     func upcomingEvents(days: Int = 7) async throws -> [EKEvent] {
-        guard await requestAccess() else { return [] }
+        guard await requestAccess() else { throw Self.noAccess }
         let now  = Date()
         let end  = Calendar.current.date(byAdding: .day, value: days, to: now)!
         let pred = store.predicateForEvents(withStart: now, end: end, calendars: nil)
@@ -93,7 +96,7 @@ final class CalendarService {
 
     /// Create a new calendar event.
     func createEvent(title: String, startDate: Date, durationMinutes: Int, notes: String? = nil) async throws {
-        guard await requestAccess() else { throw OralisError.notAuthenticated }
+        guard await requestAccess() else { throw Self.noAccess }
         let event = EKEvent(eventStore: store)
         event.title     = title
         event.startDate = startDate
@@ -104,8 +107,8 @@ final class CalendarService {
     }
 
     /// Format events as a voice-readable summary.
-    func formatEventSummary(_ events: [EKEvent]) -> String {
-        guard !events.isEmpty else { return "No upcoming events in the next 7 days." }
+    func formatEventSummary(_ events: [EKEvent], days: Int = 7) -> String {
+        guard !events.isEmpty else { return "No upcoming events in the next \(days == 1 ? "24 hours" : "\(days) days")." }
         // Worded as it is said aloud: "tomorrow at 3 PM", "Wednesday, November 18 at 6 PM".
         let lines = events.prefix(10).map { event -> String in
             let when = event.isAllDay ? SpokenTime.when(event.startDate, allDay: true)

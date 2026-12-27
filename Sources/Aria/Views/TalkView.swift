@@ -42,7 +42,7 @@ struct TalkView: View {
                 Menu {
                     ForEach(appState.accounts) { acc in
                         Button(acc.emailAddress) {
-                            appState.selectedAccount = acc
+                            appState.select(acc)
                         }
                     }
                 } label: {
@@ -146,6 +146,7 @@ struct TalkView: View {
                 .focused($typeFieldFocused)
                 .onSubmit(sendTypedCommand)
             Button("Send", action: sendTypedCommand)
+                .keyReachable(sendTypedCommand)
                 .disabled(typedCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .padding(.horizontal, 20)
@@ -173,13 +174,7 @@ struct TalkView: View {
 
             HStack(spacing: 20) {
                 // Conversation mode toggle (main action)
-                Button {
-                    if appState.isConversationMode {
-                        appState.stopConversationMode()
-                    } else {
-                        appState.startConversationMode()
-                    }
-                } label: {
+                Button(action: toggleConversation) {
                     ZStack {
                         Circle()
                             .fill(appState.isConversationMode ? Color.red : Color.accentColor)
@@ -203,6 +198,7 @@ struct TalkView: View {
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut("L", modifiers: [.command, .option])
+                .keyReachable(toggleConversation)
                 .accessibilityLabel(appState.isConversationMode
                                     ? "Microphone, on. Press to stop."
                                     : "Microphone. Press to talk to Oralis.")
@@ -221,6 +217,14 @@ struct TalkView: View {
         .padding(.vertical, 20)
         .frame(maxWidth: .infinity)
         .background(.bar)
+    }
+
+    private func toggleConversation() {
+        if appState.isConversationMode {
+            appState.stopConversationMode()
+        } else {
+            appState.startConversationMode()
+        }
     }
 
     @ViewBuilder
@@ -336,5 +340,6 @@ struct SuggestionChip: View {
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .keyReachable { appState.sendAgentMessage(text) }
     }
 }

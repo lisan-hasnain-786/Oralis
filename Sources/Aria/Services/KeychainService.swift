@@ -62,6 +62,13 @@ final class KeychainService {
         KeychainService.shared.load(key: "oauth.refresh.\(accountID)")
     }
 
+    /// Removes every login saved for an account.
+    static func forget(_ accountID: UUID) {
+        for key in ["oauth.access", "oauth.refresh", "oauth.expiry", "imap.password"] {
+            KeychainService.shared.delete(key: "\(key).\(accountID)")
+        }
+    }
+
     static func savePassword(_ password: String, for accountID: UUID) {
         KeychainService.shared.save(key: "imap.password.\(accountID)", value: password)
     }
