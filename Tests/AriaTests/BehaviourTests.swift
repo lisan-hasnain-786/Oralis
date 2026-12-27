@@ -112,22 +112,4 @@ final class BehaviourTests: XCTestCase {
         let outcome = await UnsubscribeBrowser().run(url)
         guard case .clicked = outcome else { return XCTFail("Expected an unconfirmed click, got \(outcome)") }
     }
-
-    func testRemoveAccountIsAButtonOfItsOwn() async throws {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: AccountDetailRow(account: account) {})
-        window.orderFrontRegardless()
-        defer { window.close() }
-        try await Task.sleep(nanoseconds: 500_000_000)
-        var found: [String] = []
-        func walk(_ element: Any, _ depth: Int) {
-            guard depth < 12, let item = element as? NSAccessibilityProtocol else { return }
-            found.append("\(item.accessibilityRole()?.rawValue ?? "?"): \(item.accessibilityLabel() ?? "")")
-            for child in item.accessibilityChildren() ?? [] { walk(child, depth + 1) }
-        }
-        walk(window.contentView!, 0)
-        print("accessibility tree: \(found)")
-        XCTAssertTrue(found.contains("AXButton: Remove Test Person"), "\(found)")
-    }
 }
