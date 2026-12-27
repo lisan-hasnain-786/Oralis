@@ -107,41 +107,73 @@ extension NSView {
 
 // MARK: - Scrolling
 
-private struct FollowFocusKey: EnvironmentKey {
-    static let defaultValue: ((Namespace.ID) -> Void)? = nil
-}
-
-extension EnvironmentValues {
-    fileprivate var followFocus: ((Namespace.ID) -> Void)? {
-        get { self[FollowFocusKey.self] }
-        set { self[FollowFocusKey.self] = newValue }
-    }
-}
-
-/// A scroll view that keeps the control with the keyboard in the middle, so that the next one is
-/// on screen and Tab can reach it. Its controls need `followsFocus()`.
+/// A scroll view in which Tab reaches every control, and which follows the keyboard.
+///
+/// Tab in SwiftUI's own scroll view skips what is not on screen, and can go round in circles there.
+/// Here the page has its full height inside an AppKit scroll view, so all of it counts as on screen.
+/// Its controls need `followsFocus()`.
 struct FocusScrollView<Content: View>: View {
+    @Environment(\.self) private var environment
     @ViewBuilder var content: Content
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView { content }
-                .environment(\.followFocus) { proxy.scrollTo($0, anchor: .center) }
-        }
+        FullHeightPage(content: content.environment(\.self, environment))
     }
 }
 
+private struct FullHeightPage<Content: View>: NSViewRepresentable {
+    let content: Content
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scroll = NSScrollView()
+        scroll.contentView = TopClipView()
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        let page = NSHostingView(rootView: content)
+        page.translatesAutoresizingMaskIntoConstraints = false
+        scroll.documentView = page
+        NSLayoutConstraint.activate([
+            page.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            page.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            page.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
+        ])
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        (scroll.documentView as? NSHostingView<Content>)?.rootView = content
+    }
+}
+
+/// Puts a page shorter than the window at the top instead of the bottom.
+private final class TopClipView: NSClipView {
+    override var isFlipped: Bool { true }
+}
+
 private struct FollowsFocus: ViewModifier {
-    @Environment(\.followFocus) private var follow
     @FocusState private var isFocused: Bool
-    @Namespace private var id
 
     func body(content: Content) -> some View {
-        content.focused($isFocused).id(id).onChange(of: isFocused) { _, focused in
-            // A click must not move the page. The key press can be over by now, so it can't be asked for.
-            let event = NSApp.currentEvent?.type
-            if focused, event != .leftMouseDown, event != .leftMouseUp { follow?(id) }
-        }
+        content.focused($isFocused).background(ScrollTarget(isFocused: isFocused))
+    }
+}
+
+/// Brings its place on the page into view, with some room around it, when it gets the keyboard.
+private struct ScrollTarget: NSViewRepresentable {
+    let isFocused: Bool
+
+    func makeNSView(context: Context) -> TargetView { TargetView() }
+
+    func updateNSView(_ view: TargetView, context: Context) {
+        guard isFocused != view.isFocused else { return }
+        view.isFocused = isFocused
+        guard isFocused else { return }
+        DispatchQueue.main.async { view.scrollToVisible(view.bounds.insetBy(dx: 0, dy: -60)) }
+    }
+
+    final class TargetView: NSView {
+        var isFocused = false
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }
 
