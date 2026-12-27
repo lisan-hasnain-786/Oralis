@@ -114,6 +114,9 @@ final class BehaviourTests: XCTestCase {
     }
 
     func testRemoveAccountIsAButtonOfItsOwn() async throws {
+        // SwiftUI builds its accessibility tree only once a screen reader asks for it.
+        NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+        NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXManualAccessibility"))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: AccountDetailRow(account: account) {})
