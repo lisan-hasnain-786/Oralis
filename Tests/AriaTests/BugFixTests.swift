@@ -148,3 +148,47 @@ final class BugFixTests: XCTestCase {
         XCTAssertNil(state.selectedAccount)
     }
 }
+
+/// With VoiceOver on, the conversation is one text that can be read again.
+@MainActor
+final class TranscriptTests: XCTestCase {
+    private let messages = [
+        AgentMessage(role: .user, content: "Any mail?"),
+        AgentMessage(role: .assistant, content: "Two emails."),
+    ]
+
+    func testEveryMessageIsThereWithWhoSaidIt() {
+        XCTAssertEqual(TranscriptView.text(for: messages), "You: Any mail?\n\nOralis: Two emails.")
+    }
+
+    func testCaretStartsAtTheNewestMessageAndStaysWhileReading() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let view = TranscriptTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        window.contentView = view
+        view.show(TranscriptView.text(for: messages))
+        XCTAssertEqual((view.string as NSString).substring(from: view.selectedRange().location), "Oralis: Two emails.")
+
+        XCTAssertTrue(window.makeFirstResponder(view))
+        view.setSelectedRange(NSRange(location: 5, length: 0))
+        view.show(TranscriptView.text(for: messages + [AgentMessage(role: .assistant, content: "Done.")]))
+        XCTAssertEqual(view.selectedRange().location, 5)
+        XCTAssertTrue(view.string.hasSuffix("Oralis: Done."))
+    }
+
+    func testTypingChangesNothing() {
+        let view = TranscriptTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        view.show("Oralis: Hello")
+        view.insertText("x", replacementRange: NSRange(location: 0, length: 0))
+        view.deleteBackward(nil)
+        XCTAssertEqual(view.string, "Oralis: Hello")
+    }
+
+    /// Pickers, sliders and date fields are only in the Tab order when this is on.
+    @MainActor
+    func testEveryControlIsInTheTabOrder() {
+        KeyboardNavigation.turnOn()
+        XCTAssertEqual(UserDefaults.standard.integer(forKey: "AppleKeyboardUIMode"), 2)
+        XCTAssertTrue(NSApplication.shared.isFullKeyboardAccessEnabled)
+    }
+}

@@ -6,6 +6,8 @@ struct OralisApp: App {
     @NSApplicationDelegateAdaptor(OralisAppDelegate.self) var appDelegate
     @StateObject private var appState = AppState()
 
+    init() { KeyboardNavigation.turnOn() }
+
     var body: some Scene {
         WindowGroup {
             if appState.showOnboarding {
@@ -60,5 +62,16 @@ final class OralisAppDelegate: NSObject, NSApplicationDelegate {
     // Keep the app running even with no windows (menu bar app pattern)
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
+    }
+}
+
+/// macOS leaves buttons, menus, switches, sliders and date fields out of the Tab order until
+/// "Keyboard navigation" is switched on in System Settings. This turns it on inside this app
+/// only, for as long as it runs. Nothing is saved.
+enum KeyboardNavigation {
+    static func turnOn(_ defaults: UserDefaults = .standard) {
+        var arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        arguments["AppleKeyboardUIMode"] = 2
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
     }
 }

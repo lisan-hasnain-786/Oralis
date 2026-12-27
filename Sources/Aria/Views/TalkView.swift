@@ -59,7 +59,16 @@ struct TalkView: View {
 
     // MARK: - Conversation area
 
+    @ViewBuilder
     private var conversationArea: some View {
+        if SpeechService.isVoiceOverActive, !appState.agentMessages.isEmpty {
+            TranscriptView(messages: appState.agentMessages)
+        } else {
+            bubbles
+        }
+    }
+
+    private var bubbles: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 if appState.agentMessages.isEmpty {
@@ -76,8 +85,7 @@ struct TalkView: View {
                     // Always hidden from VoiceOver navigation. macOS 27 has a SwiftUI bug
                     // where VoiceOver querying dynamic message elements causes
                     // AccessibilityNode.accessibilityLabel() infinite recursion → stack overflow.
-                    // All speech is delivered via TTS / VoiceOver announcements instead,
-                    // so VO navigation to individual messages is not needed.
+                    // With VoiceOver on, TranscriptView shows the same messages instead.
                     .accessibilityHidden(true)
                 }
             }

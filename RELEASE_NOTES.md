@@ -4,7 +4,11 @@ A voice-first assistant for email and calendar, built for blind and visually imp
 
 ### What's new
 
-Oralis 4.4 fixes bugs. Please update.
+- **Reading an answer again:** with VoiceOver on, the conversation is now a text you can go back to. Tab to it, then use the arrow keys to read it by line, word or character. Before, VoiceOver could not reach earlier answers.
+- **Keyboard:** Tab reaches every control, including the voice menus, switches and sliders in Settings.
+- **Permissions:** Oralis asks for the microphone when you first talk to it, not when it opens.
+
+Oralis 4.4 fixed these bugs:
 
 - **Greeting:** Oralis no longer calls everyone Hasnain. To be greeted by name, type yours in **Settings > Voice**.
 - **Replies:** they go to the other person, also when the last email in the conversation was yours, and stay in the same conversation. Forwarding includes the original email, but not its attachments.

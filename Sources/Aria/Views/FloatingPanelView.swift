@@ -72,7 +72,17 @@ struct FloatingPanelView: View {
 
     // MARK: - Conversation
 
+    @ViewBuilder
     private var conversationScroll: some View {
+        if SpeechService.isVoiceOverActive, !appState.agentMessages.isEmpty {
+            TranscriptView(messages: appState.agentMessages)
+                .frame(maxHeight: .infinity)
+        } else {
+            bubbles
+        }
+    }
+
+    private var bubbles: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 if appState.agentMessages.isEmpty {
@@ -86,6 +96,8 @@ struct FloatingPanelView: View {
                         }
                     }
                     .padding(12)
+                    // See TalkView: VoiceOver reads TranscriptView instead.
+                    .accessibilityHidden(true)
                 }
             }
             .frame(maxHeight: .infinity)
