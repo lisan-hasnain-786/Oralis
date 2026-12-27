@@ -4,7 +4,9 @@ A voice-first assistant for email and calendar, built for blind and visually imp
 
 ### What's new
 
-- **API keys are hidden in Settings.** Your Anthropic and ElevenLabs keys now show as dots, so nobody can read them if you share your screen. A line under each one tells you that a key is saved.
+- **Correct steps for opening Oralis the first time.** The "READ ME FIRST" file in the DMG now starts with the steps that work on macOS 15 and later. macOS still shows its warning once. The app itself works the same as 4.3, so if you already have 4.3 you do not need this update.
+
+New in 4.3: your Anthropic and ElevenLabs keys show as dots in Settings, so nobody can read them if you share your screen.
 
 If you have 4.1 or anything older, please update. Those versions do not have the mail password and meeting link fixes from 4.2.
 
