@@ -113,23 +113,19 @@ final class AppState: ObservableObject {
         if EKEventStore.authorizationStatus(for: .event) == .fullAccess {
             Task { await loadCalendarSummary() }
         }
-        Task {
-            let ok = await speech.requestPermissions()
-            if ok {
-                speech.onWakeWordDetected = { [weak self] in
-                    Task { @MainActor [weak self] in
-                        guard let self else { return }
-                        NSApp.activate(ignoringOtherApps: true)
-                        self.startConversationMode()
-                    }
-                }
-                // Skip wake word detection when VoiceOver is running — the continuous
-                // audio session conflicts with VoiceOver's audio and causes "not responding".
-                // VoiceOver users use the button or Option+Space instead.
-                if !SpeechService.isVoiceOverActive {
-                    speech.startWakeWordDetection()
-                }
+        speech.onWakeWordDetected = { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                NSApp.activate(ignoringOtherApps: true)
+                self.startConversationMode()
             }
+        }
+        // Listening for "Oralis" waits until the microphone was allowed for a conversation, so
+        // nobody is asked for it at launch. It also stays off with VoiceOver: the continuous
+        // audio session conflicts with VoiceOver's audio and causes "not responding".
+        // VoiceOver users use the button or Option+Space instead.
+        if speech.permissionsGranted, !SpeechService.isVoiceOverActive {
+            speech.startWakeWordDetection()
         }
         setupConversationLoop()
         registerGlobalHotkey()

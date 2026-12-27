@@ -190,6 +190,7 @@ struct CallView: View {
             }
         }
         .buttonStyle(.plain)
+        .keyReachable { appState.stopConversationMode() }
         .accessibilityLabel("End conversation")
     }
 }

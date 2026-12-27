@@ -1,4 +1,5 @@
 import Carbon.HIToolbox
+import SwiftUI
 import XCTest
 @testable import Oralis
 
@@ -146,5 +147,62 @@ final class BugFixTests: XCTestCase {
         XCTAssertEqual(state.selectedAccount?.id, second.id)
         state.removeAccount(second)
         XCTAssertNil(state.selectedAccount)
+    }
+}
+
+/// With VoiceOver on, the conversation is one text that can be read again.
+@MainActor
+final class TranscriptTests: XCTestCase {
+    private let messages = [
+        AgentMessage(role: .user, content: "Any mail?"),
+        AgentMessage(role: .assistant, content: "Two emails."),
+    ]
+
+    func testEveryMessageIsThereWithWhoSaidIt() {
+        XCTAssertEqual(TranscriptView.text(for: messages), "You: Any mail?\n\nOralis: Two emails.")
+    }
+
+    func testCaretStartsAtTheNewestMessageAndStaysWhileReading() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let view = TranscriptTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        window.contentView = view
+        view.show(TranscriptView.text(for: messages))
+        XCTAssertEqual((view.string as NSString).substring(from: view.selectedRange().location), "Oralis: Two emails.")
+
+        XCTAssertTrue(window.makeFirstResponder(view))
+        view.setSelectedRange(NSRange(location: 5, length: 0))
+        view.show(TranscriptView.text(for: messages + [AgentMessage(role: .assistant, content: "Done.")]))
+        XCTAssertEqual(view.selectedRange().location, 5)
+        XCTAssertTrue(view.string.hasSuffix("Oralis: Done."))
+    }
+
+    func testTypingChangesNothing() {
+        let view = TranscriptTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        view.show("Oralis: Hello")
+        view.insertText("x", replacementRange: NSRange(location: 0, length: 0))
+        view.deleteBackward(nil)
+        XCTAssertEqual(view.string, "Oralis: Hello")
+    }
+
+    /// The menu must be reachable whatever macOS's Keyboard navigation setting says.
+    @MainActor
+    func testAMenuTakesTheKeyboardAndReportsTheChoice() throws {
+        var chosen = 1
+        let view = NSHostingView(rootView: KeyPopUp("Size", selection: .init(get: { chosen }, set: { chosen = $0 }),
+                                                    items: [(1, "One"), (2, "Two")]))
+        view.frame = NSRect(x: 0, y: 0, width: 200, height: 40)
+        let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = view
+        view.layoutSubtreeIfNeeded()
+        func find(_ view: NSView) -> KeyPopUpButton? { view as? KeyPopUpButton ?? view.subviews.lazy.compactMap(find).first }
+        let button = try XCTUnwrap(find(view))
+        XCTAssertTrue(button.canBecomeKeyView)
+        XCTAssertEqual(button.accessibilityLabel(), "Size")
+        XCTAssertEqual(button.titleOfSelectedItem, "One")
+        button.selectItem(withTitle: "Two")
+        button.sendAction(button.action, to: button.target)
+        XCTAssertEqual(chosen, 2)
     }
 }

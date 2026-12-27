@@ -39,17 +39,11 @@ struct TalkView: View {
             }
             Spacer()
             if appState.accounts.count > 1 {
-                Menu {
-                    ForEach(appState.accounts) { acc in
-                        Button(acc.emailAddress) {
-                            appState.select(acc)
-                        }
-                    }
-                } label: {
-                    Image(systemName: "person.2.fill")
-                        .accessibilityLabel("Switch account")
-                }
-                .menuStyle(.borderlessButton)
+                KeyPopUp("Account", selection: Binding(
+                    get: { appState.selectedAccount?.id },
+                    set: { id in if let account = appState.accounts.first(where: { $0.id == id }) { appState.select(account) } }
+                ), items: appState.accounts.map { ($0.id, $0.emailAddress) })
+                    .fixedSize()
             }
         }
         .padding(.horizontal, 20)
@@ -59,27 +53,31 @@ struct TalkView: View {
 
     // MARK: - Conversation area
 
+    @ViewBuilder
     private var conversationArea: some View {
+        if appState.agentMessages.isEmpty {
+            FocusScrollView { emptyState.padding(.top, 60).frame(maxWidth: .infinity) }
+        } else if SpeechService.isVoiceOverActive {
+            TranscriptView(messages: appState.agentMessages)
+        } else {
+            bubbles
+        }
+    }
+
+    private var bubbles: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                if appState.agentMessages.isEmpty {
-                    emptyState
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 60)
-                } else {
-                    LazyVStack(spacing: 12) {
-                        ForEach(appState.agentMessages) { msg in
-                            MessageBubble(message: msg)
-                        }
+                LazyVStack(spacing: 12) {
+                    ForEach(appState.agentMessages) { msg in
+                        MessageBubble(message: msg)
                     }
-                    .padding(16)
-                    // Always hidden from VoiceOver navigation. macOS 27 has a SwiftUI bug
-                    // where VoiceOver querying dynamic message elements causes
-                    // AccessibilityNode.accessibilityLabel() infinite recursion → stack overflow.
-                    // All speech is delivered via TTS / VoiceOver announcements instead,
-                    // so VO navigation to individual messages is not needed.
-                    .accessibilityHidden(true)
                 }
+                .padding(16)
+                // Always hidden from VoiceOver navigation. macOS 27 has a SwiftUI bug
+                // where VoiceOver querying dynamic message elements causes
+                // AccessibilityNode.accessibilityLabel() infinite recursion → stack overflow.
+                // With VoiceOver on, TranscriptView shows the same messages instead.
+                .accessibilityHidden(true)
             }
             .onChange(of: appState.agentMessages.count) { _, _ in
                 if let last = appState.agentMessages.last {

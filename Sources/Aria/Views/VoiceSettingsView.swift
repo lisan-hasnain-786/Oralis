@@ -8,6 +8,7 @@ struct VoiceSettingsView: View {
     @AppStorage("oralis.talkOver") private var talkOver = true
     @AppStorage(AppState.userNameKey) private var userName = ""
     @State private var perVoiceTick = 0
+    @State private var showsAllVoices = false
     @State private var elevenLabsKey: String = UserDefaults.standard.string(forKey: "oralis.elevenLabsAPIKey") ?? ""
     @State private var voices        = OralisVoice.allVoices(for: VoicePreferencesStore.shared.current.language)
     @State private var selectedVoiceID: String = VoicePreferencesStore.shared.current.voiceIdentifier
@@ -33,7 +34,7 @@ struct VoiceSettingsView: View {
     }
 
     var body: some View {
-        ScrollView {
+        FocusScrollView {
             VStack(alignment: .leading, spacing: 0) {
 
                 // ── 1. Voice Preview (top — hear before you configure) ──
@@ -115,6 +116,7 @@ struct VoiceSettingsView: View {
                 TextField("Type something to hear…", text: $previewText)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Preview text — type any sentence to hear it spoken")
+                        .followsFocus()
 
                 Button(action: togglePreview) {
                     Label(isPreviewing ? "Stop" : "Play",
@@ -151,29 +153,21 @@ struct VoiceSettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            Menu {
-                ForEach(SupportedLanguage.all) { lang in
-                    Button {
-                        prefs.language = lang.id
-                        voices = OralisVoice.allVoices(for: lang.id)
-                        if !voices.isEmpty && !voices.contains(where: { $0.id == selectedVoiceID }) {
-                            selectedVoiceID = voices.first?.id ?? ""
-                            prefs.voiceIdentifier = selectedVoiceID
-                        }
-                        save()
-                    } label: {
-                        HStack {
-                            Text("\(lang.flag) \(lang.name)")
-                            if prefs.language == lang.id { Image(systemName: "checkmark") }
-                        }
-                    }
-                }
-            } label: {
-                let selected = SupportedLanguage.find(prefs.language)
-                menuPickerLabel("\(selected.flag) \(selected.name)")
-            }
-            .accessibilityLabel("Language: \(SupportedLanguage.find(prefs.language).name)")
+            KeyPopUp("Language", selection: Binding(get: { prefs.language }, set: pickLanguage),
+                     items: SupportedLanguage.all.map { ($0.id, $0.name) })
+                .fixedSize()
+                .followsFocus()
         }
+    }
+
+    private func pickLanguage(_ id: String) {
+        prefs.language = id
+        voices = OralisVoice.allVoices(for: id)
+        if !voices.isEmpty && !voices.contains(where: { $0.id == selectedVoiceID }) {
+            selectedVoiceID = voices.first?.id ?? ""
+            prefs.voiceIdentifier = selectedVoiceID
+        }
+        save()
     }
 
     // MARK: - 2b. ElevenLabs
@@ -241,35 +235,16 @@ struct VoiceSettingsView: View {
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Picker("Quality", selection: $filterQuality) {
-                    ForEach(FilterQuality.allCases) { q in Text(q.rawValue).tag(q) }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .accessibilityLabel("Filter voices by quality")
+                KeyPopUp("Filter voices by quality", selection: $filterQuality,
+                         items: FilterQuality.allCases.map { ($0, $0.rawValue) })
+                    .fixedSize()
+                    .followsFocus()
             }
 
-            Menu {
-                ForEach(filteredVoices) { voice in
-                    Button {
-                        selectedVoiceID = voice.id
-                        prefs.voiceIdentifier = voice.id
-                        Personality.restore(for: &prefs)   // this voice brings its own personality back
-                        perVoiceTick += 1
-                        save()
-                        previewVoice(id: voice.id)
-                    } label: {
-                        HStack {
-                            Text(voice.name)
-                            if voice.id == selectedVoiceID { Image(systemName: "checkmark") }
-                        }
-                    }
-                }
-            } label: {
-                let sel = filteredVoices.first(where: { $0.id == selectedVoiceID })
-                menuPickerLabel(sel?.name ?? "Choose a voice", subtitle: sel?.language)
-            }
-            .accessibilityLabel("Selected voice: \(filteredVoices.first(where: { $0.id == selectedVoiceID })?.name ?? "none")")
+            KeyPopUp("Apple voice", selection: Binding(get: { selectedVoiceID }, set: pickAppleVoice),
+                     items: filteredVoices.map { ($0.id, $0.name) })
+                .fixedSize()
+                .followsFocus()
 
             Button(action: openVoiceDownloads) {
                 Label("Download more voices in System Settings…", systemImage: "arrow.down.circle")
@@ -279,6 +254,15 @@ struct VoiceSettingsView: View {
             .keyReachable(openVoiceDownloads)
             .foregroundStyle(Color.accentColor)
         }
+    }
+
+    private func pickAppleVoice(_ id: String) {
+        selectedVoiceID = id
+        prefs.voiceIdentifier = id
+        Personality.restore(for: &prefs)   // this voice brings its own personality back
+        perVoiceTick += 1
+        save()
+        previewVoice(id: id)
     }
 
     // MARK: - 2f. Voice and personality (ElevenLabs): two grouped menus
@@ -299,41 +283,36 @@ struct VoiceSettingsView: View {
         return Personality.presets.first { $0.key == value }?.title ?? "Normal"
     }
 
-    private func voiceButton(_ v: (id: String, name: String, audience: Personality.Audience)) -> some View {
-        Button {
-            prefs.useElevenLabs = true
-            prefs.elevenLabsVoiceID = v.id
-            Personality.restore(for: &prefs)   // this voice brings its own personality back
-            perVoiceTick += 1
-            save()
-            appState.speech.speak("Hi, I'm \(v.name). How does this sound?", prefs: prefs)
-        } label: {
-            HStack {
-                Text("\(v.name) — \(elevenLabsDescription(v.id) ?? "")")
-                if prefs.elevenLabsVoiceID == v.id { Image(systemName: "checkmark") }
-            }
-        }
+    private func pickElevenLabsVoice(_ id: String) {
+        prefs.useElevenLabs = true
+        prefs.elevenLabsVoiceID = id
+        Personality.restore(for: &prefs)   // this voice brings its own personality back
+        perVoiceTick += 1
+        save()
+        let name = Personality.elevenLabsVoices.first { $0.id == id }?.name ?? "your new voice"
+        appState.speech.speak("Hi, I'm \(name). How does this sound?", prefs: prefs)
     }
 
-    private func personalityButton(_ preset: Personality.Preset) -> some View {
-        Button {
-            // Picking a personality also picks the voice that fits it.
-            let newVoice = Personality.applyFitting(preset, to: &prefs)
-            perVoiceTick += 1
-            save()
-            let intro = newVoice.map { "Hi, I'm \($0). " } ?? ""
-            appState.speech.speak(intro + "How does this sound?", prefs: prefs)
-        } label: {
-            HStack {
-                Text(preset.title)
-                if activePersonalityTitle == preset.title { Image(systemName: "checkmark") }
-            }
-        }
+    private func pickPersonality(_ title: String) {
+        guard let preset = Personality.presets.first(where: { $0.title == title }) else { return }
+        // Picking a personality also picks the voice that fits it.
+        let newVoice = Personality.applyFitting(preset, to: &prefs)
+        perVoiceTick += 1
+        save()
+        let intro = newVoice.map { "Hi, I'm \($0). " } ?? ""
+        appState.speech.speak(intro + "How does this sound?", prefs: prefs)
     }
 
     private var voiceAndPersonalitySection: some View {
         let voices = Personality.elevenLabsVoices
-        let current = activeElevenLabsVoice
+        func voiceItems(_ audience: Personality.Audience) -> [(value: String, name: String)] {
+            voices.filter { $0.audience == audience }.map { ($0.id, "\($0.name), \(elevenLabsDescription($0.id) ?? "")") }
+        }
+        func personalityItems(_ audience: Personality.Audience) -> [(value: String, name: String)] {
+            Personality.presets.filter { $0.audience == audience }.map { ($0.title, $0.title) }
+        }
+        // A personality made by asking for it is not in the list, but still shows.
+        let custom: [KeyPopUp<String>.Group] = activePersonalityTitle == "Custom" ? [.init(items: [("Custom", "Custom")])] : []
         return VStack(alignment: .leading, spacing: 12) {
             Text("Voice and personality")
                 .font(.headline)
@@ -342,34 +321,22 @@ struct VoiceSettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            Menu {
-                Menu("Female voices") {
-                    ForEach(voices.filter { $0.audience == .female }, id: \.id) { voiceButton($0) }
-                }
-                Menu("Male voices") {
-                    ForEach(voices.filter { $0.audience == .male }, id: \.id) { voiceButton($0) }
-                }
-            } label: {
-                menuPickerLabel("Voice: \(current?.name ?? "Choose a voice")",
-                                subtitle: current.flatMap { elevenLabsDescription($0.id) })
+            LabeledContent("Voice") {
+                KeyPopUp("Voice", selection: Binding(get: { prefs.elevenLabsVoiceID }, set: pickElevenLabsVoice),
+                         groups: [.init(title: "Female voices", items: voiceItems(.female)),
+                                  .init(title: "Male voices", items: voiceItems(.male))])
+                    .fixedSize()
+                    .followsFocus()
             }
-            .accessibilityLabel("Voice: \(current?.name ?? "none chosen"). Menu with Female voices and Male voices.")
 
-            Menu {
-                Menu("Everyday") {
-                    ForEach(Personality.presets.filter { $0.audience == .any }) { personalityButton($0) }
-                }
-                Menu("Feminine personalities") {
-                    ForEach(Personality.presets.filter { $0.audience == .female }) { personalityButton($0) }
-                }
-                Menu("Masculine personalities") {
-                    ForEach(Personality.presets.filter { $0.audience == .male }) { personalityButton($0) }
-                }
-            } label: {
-                menuPickerLabel("Personality: \(activePersonalityTitle)",
-                                subtitle: "Choosing one switches to a voice that fits it")
+            LabeledContent("Personality") {
+                KeyPopUp("Personality", selection: Binding(get: { activePersonalityTitle }, set: pickPersonality),
+                         groups: custom + [.init(title: "Everyday", items: personalityItems(.any)),
+                                           .init(title: "Feminine personalities", items: personalityItems(.female)),
+                                           .init(title: "Masculine personalities", items: personalityItems(.male))])
+                    .fixedSize()
+                    .followsFocus()
             }
-            .accessibilityLabel("Personality: \(activePersonalityTitle). Menu with Everyday, Feminine personalities and Masculine personalities.")
         }
     }
 
@@ -430,21 +397,19 @@ struct VoiceSettingsView: View {
     private func personalityPicker(for row: PersonalityRow) -> some View {
         let options = Personality.presets(forVoiceKey: row.key)
         let current = personalityBinding(for: row.key).wrappedValue
+        var items = options.map { (value: $0.key, name: $0.title) }
+        // A personality set earlier (or by voice) that is not in this voice's list still shows.
+        if let extra = Personality.presets.first(where: { $0.key == current }),
+           !options.contains(where: { $0.key == current }) {
+            items.append((extra.key, extra.title))
+        }
+        if current == "custom" { items.append(("custom", "Custom (set by voice)")) }
         return HStack {
             Text(row.name)
             Spacer()
-            Picker("\(row.name) personality", selection: personalityBinding(for: row.key)) {
-                ForEach(options) { Text($0.title).tag($0.key) }
-                // A personality set earlier (or by voice) that is not in this voice's list still shows.
-                if let extra = Personality.presets.first(where: { $0.key == current }),
-                   !options.contains(where: { $0.key == current }) {
-                    Text(extra.title).tag(extra.key)
-                }
-                if current == "custom" { Text("Custom (set by voice)").tag("custom") }
-            }
-            .labelsHidden()
-            .frame(width: 200)
-            .accessibilityLabel("Personality for \(row.name)")
+            KeyPopUp("Personality for \(row.name)", selection: personalityBinding(for: row.key), items: items)
+                .frame(width: 200)
+                .followsFocus()
         }
     }
 
@@ -459,7 +424,10 @@ struct VoiceSettingsView: View {
 
             ForEach(personalityRows) { personalityPicker(for: $0) }
 
-            DisclosureGroup("All voices") {
+            Button(showsAllVoices ? "Hide all voices" : "Show all voices") { showsAllVoices.toggle() }
+                .keyReachable { showsAllVoices.toggle() }
+                .accessibilityHint("Set a personality for any other installed voice")
+            if showsAllVoices {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(filteredVoices.filter { v in !personalityRows.contains { $0.key == v.id } }) { v in
                         personalityPicker(for: PersonalityRow(key: v.id, name: v.name))
@@ -467,7 +435,6 @@ struct VoiceSettingsView: View {
                 }
                 .padding(.top, 4)
             }
-            .accessibilityLabel("Set a personality for any other installed voice")
         }
         .onChange(of: prefs.voiceIdentifier) { _, _ in perVoiceTick += 1 }
     }
@@ -513,6 +480,7 @@ struct VoiceSettingsView: View {
                 TextField("Optional", text: $userName)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Your name, optional. Oralis says it when it greets you.")
+                        .followsFocus()
             }
 
             Divider()
@@ -526,14 +494,10 @@ struct VoiceSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Picker("Email reading order", selection: $prefs.emailReadOrder) {
-                    ForEach(EmailReadOrder.allCases) { order in
-                        Text(order.rawValue).tag(order)
-                    }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .accessibilityLabel("Email reading order: \(prefs.emailReadOrder.rawValue)")
+                KeyPopUp("Email reading order", selection: $prefs.emailReadOrder,
+                         items: EmailReadOrder.allCases.map { ($0, $0.rawValue) })
+                    .fixedSize()
+                    .followsFocus()
                 .onChange(of: prefs.emailReadOrder) { _, _ in save() }
             }
 
@@ -548,12 +512,10 @@ struct VoiceSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Picker("Response length", selection: $prefs.responseLength) {
-                    ForEach(ResponseLength.allCases) { len in
-                        Text(len.rawValue).tag(len)
-                    }
-                }
-                .pickerStyle(.segmented)
+                KeyPopUp("Response length", selection: $prefs.responseLength,
+                         items: ResponseLength.allCases.map { ($0, $0.rawValue) })
+                    .fixedSize()
+                    .followsFocus()
                 .onChange(of: prefs.responseLength) { _, _ in save() }
             }
 
@@ -568,26 +530,32 @@ struct VoiceSettingsView: View {
                 VStack(spacing: 12) {
                     Toggle("Read email summary only (AI-generated)",
                            isOn: $prefs.readEmailSummaryOnly)
+                        .keyReachable { prefs.readEmailSummaryOnly.toggle() }
                         .accessibilityLabel("Ask the AI to summarize each email instead of reading the full body")
 
                     Toggle("Read new emails automatically on open",
                            isOn: $prefs.autoReadNewEmails)
+                        .keyReachable { prefs.autoReadNewEmails.toggle() }
                         .accessibilityLabel("Automatically read each email aloud when you open it")
 
                     Toggle("Announce sender name",
                            isOn: $prefs.readSenderName)
+                        .keyReachable { prefs.readSenderName.toggle() }
                         .accessibilityLabel("Say the sender's name before reading the email body")
 
                     Toggle("Announce received date",
                            isOn: $prefs.readDate)
+                        .keyReachable { prefs.readDate.toggle() }
                         .accessibilityLabel("Say when the email was received")
 
                     Toggle("Announce batch action results",
                            isOn: $prefs.announceBatchResults)
+                        .keyReachable { prefs.announceBatchResults.toggle() }
                         .accessibilityLabel("Speak a summary after bulk delete, archive, or unsubscribe")
 
                     Toggle("Let me talk over Oralis to interrupt it",
                            isOn: $talkOver)
+                        .keyReachable { talkOver.toggle() }
                         .accessibilityLabel("Keep the microphone open while Oralis speaks so you can interrupt by talking. Turn off if background sound interrupts it.")
                 }
             }
@@ -610,6 +578,7 @@ struct VoiceSettingsView: View {
                     SecureField("sk-ant-…", text: $anthropicKey)   // hidden, so it cannot be read off a shared screen
                         .textFieldStyle(.roundedBorder)
                         .accessibilityLabel("Anthropic API key")
+                        .followsFocus()
                         .onChange(of: anthropicKey) { _, new in
                             UserDefaults.standard.set(
                                 new.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -644,6 +613,7 @@ struct VoiceSettingsView: View {
                 SecureField("Paste your ElevenLabs key", text: $elevenLabsKey)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("ElevenLabs API key, optional")
+                        .followsFocus()
                     .onChange(of: elevenLabsKey) { _, new in
                         UserDefaults.standard.set(new.trimmingCharacters(in: .whitespacesAndNewlines),
                                                   forKey: "oralis.elevenLabsAPIKey")
@@ -665,6 +635,7 @@ struct VoiceSettingsView: View {
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: .infinity, minHeight: 22)
                         .accessibilityLabel("Anthropic workspace ID")
+                        .followsFocus()
                         .onChange(of: anthropicWorkspace) { _, new in
                             UserDefaults.standard.set(
                                 new.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -755,10 +726,8 @@ struct LabeledSlider: View {
             Text(label).font(.subheadline)
             HStack {
                 Text(leftLabel).font(.caption).foregroundStyle(.secondary)
-                Slider(value: $value, in: range)
-                    .accessibilityLabel(label)
-                    .accessibilityValue(String(format: "%.0f%%",
-                        (value - range.lowerBound) / (range.upperBound - range.lowerBound) * 100))
+                KeySlider(label: label, value: $value, range: range)
+                    .followsFocus()
                 Text(rightLabel).font(.caption).foregroundStyle(.secondary)
             }
         }

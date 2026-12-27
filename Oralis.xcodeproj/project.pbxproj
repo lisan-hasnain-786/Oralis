@@ -16,6 +16,7 @@
 		1A5F71E985E56E8C83C97961 /* ICSParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C86138BC955F5A972B8798A /* ICSParser.swift */; };
 		211ADB3FFEFDAB755DCE6FBE /* EmailThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AEC9CEC052EE3558CCFE080 /* EmailThread.swift */; };
 		241DAA507DB357E4460E1250 /* TalkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCB6112205F262C145049272 /* TalkView.swift */; };
+		1596FBEC09026FDE5A986D3E /* TranscriptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82CA30F6794F6797B0D4BDE4 /* TranscriptView.swift */; };
 		2C3D5A7D102DC0E4816A04B3 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B74A7A62047B9B70E38C1871 /* UpdateChecker.swift */; };
 		2F2D5C012587369EDABABFB9 /* CallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A246178593940097E1EC67 /* CallView.swift */; };
 		390F257FB1E6F94428633196 /* MailImportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF88CA2798080A5025B2EFE /* MailImportService.swift */; };
@@ -26,6 +27,7 @@
 		5231C2DA0C298164F6141761 /* VoicePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 510646DB5B4BDD204A4BD0A1 /* VoicePreferences.swift */; };
 		5B866C85CB0E8072F508A5FE /* BatchActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E6D7FEDF4F0B712B1A485FB /* BatchActionBar.swift */; };
 		5DE036005061934DE156AD8D /* AccessibilityLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE2E3BF5C6B0A0416048E43C /* AccessibilityLabels.swift */; };
+		1C9A57EDA5FDB7812C6042A1 /* KeyControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CC027B25084095742EBD13 /* KeyControls.swift */; };
 		5E5C7A19D1CBBB20F6C826C7 /* ContactLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8763A402EC59BC8EFF62EFEE /* ContactLookup.swift */; };
 		5F58236BD144D714A0A0BA5A /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E8FD170FE17CEACAA514CF /* SpeechService.swift */; };
 		794BEEA854B7EF9C68950EE5 /* AccountSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AA68EB5293B863DBD22553 /* AccountSetupView.swift */; };
@@ -112,6 +114,7 @@
 		B45A12C4351B21B56CC24F4E /* HTMLLinkExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLLinkExtractor.swift; sourceTree = "<group>"; };
 		B74A7A62047B9B70E38C1871 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		BCB6112205F262C145049272 /* TalkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkView.swift; sourceTree = "<group>"; };
+		82CA30F6794F6797B0D4BDE4 /* TranscriptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptView.swift; sourceTree = "<group>"; };
 		C207A038822F464D5BCBD081 /* AriaError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AriaError.swift; sourceTree = "<group>"; };
 		C7D0ADD133572698316C1596 /* CalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarService.swift; sourceTree = "<group>"; };
 		D1A246178593940097E1EC67 /* CallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallView.swift; sourceTree = "<group>"; };
@@ -127,6 +130,7 @@
 		F201EFBA6A1EB8487D6F220D /* FloatingPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingPanelView.swift; sourceTree = "<group>"; };
 		F4D86ADF7D928FB7F81452DB /* IMAPService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMAPService.swift; sourceTree = "<group>"; };
 		FE2E3BF5C6B0A0416048E43C /* AccessibilityLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityLabels.swift; sourceTree = "<group>"; };
+		C7CC027B25084095742EBD13 /* KeyControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyControls.swift; sourceTree = "<group>"; };
 		FF670AD3D6B7342AD92FDFE5 /* UnsubscribeBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsubscribeBrowser.swift; sourceTree = "<group>"; };
 		"TEMP_89CCD527-ACBA-459D-94A7-F7AC91C1477A" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -213,6 +217,7 @@
 				5D73EE7ABFDAD1B89DF59855 /* SettingsView.swift */,
 				2CDA1A5D66AA254F1357E694 /* SidebarView.swift */,
 				BCB6112205F262C145049272 /* TalkView.swift */,
+				82CA30F6794F6797B0D4BDE4 /* TranscriptView.swift */,
 				486023F7D5013E7C5AB1C317 /* VoiceSettingsView.swift */,
 			);
 			path = Views;
@@ -255,6 +260,7 @@
 			isa = PBXGroup;
 			children = (
 				FE2E3BF5C6B0A0416048E43C /* AccessibilityLabels.swift */,
+				C7CC027B25084095742EBD13 /* KeyControls.swift */,
 				0185F652AE245BEA5C5033A8 /* VoiceCommandHandler.swift */,
 			);
 			path = Accessibility;
@@ -374,6 +380,7 @@
 			files = (
 				9C535C65D4DC6F0422C250F9 /* AIAgentService.swift in Sources */,
 				5DE036005061934DE156AD8D /* AccessibilityLabels.swift in Sources */,
+				1C9A57EDA5FDB7812C6042A1 /* KeyControls.swift in Sources */,
 				794BEEA854B7EF9C68950EE5 /* AccountSetupView.swift in Sources */,
 				8D1E14D209E24A6D917B786D /* AgentMessage.swift in Sources */,
 				EEEBE3A1F15AF7055B14440E /* AgentPanelView.swift in Sources */,
@@ -418,6 +425,7 @@
 				D63C4E4974B7D60442A76C13 /* SpokenTime.swift in Sources */,
 				4A0561FB55B3BC680394AE47 /* SupportedLanguage.swift in Sources */,
 				241DAA507DB357E4460E1250 /* TalkView.swift in Sources */,
+				1596FBEC09026FDE5A986D3E /* TranscriptView.swift in Sources */,
 				EAC05DA28EB12C82FDE8C2EE /* UnsubscribeBrowser.swift in Sources */,
 				404B17E98626A7B92A4AD2DF /* UnsubscribeService.swift in Sources */,
 				2C3D5A7D102DC0E4816A04B3 /* UpdateChecker.swift in Sources */,
@@ -614,14 +622,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/Aria/Resources/Oralis.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				ELEVENLABS_PROXY_URL = "";
 				INFOPLIST_FILE = Sources/Aria/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 4.4;
+				MARKETING_VERSION = 4.4.1;
 				MICROSOFT_OAUTH_CLIENT_ID = "";
 				ORALIS_PROXY_URL = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.oralis.app;
@@ -636,14 +644,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/Aria/Resources/Oralis.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				ELEVENLABS_PROXY_URL = "";
 				INFOPLIST_FILE = Sources/Aria/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 4.4;
+				MARKETING_VERSION = 4.4.1;
 				MICROSOFT_OAUTH_CLIENT_ID = "";
 				ORALIS_PROXY_URL = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.oralis.app;

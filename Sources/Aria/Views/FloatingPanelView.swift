@@ -52,17 +52,13 @@ struct FloatingPanelView: View {
             Spacer()
 
             // Open full window
-            Button {
-                NSApp.activate(ignoringOtherApps: true)
-                for w in NSApp.windows where !(w is FloatingPanel) {
-                    w.makeKeyAndOrderFront(nil)
-                }
-            } label: {
+            Button(action: openFullWindow) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .keyReachable(openFullWindow)
             .accessibilityLabel("Open full Oralis window")
             .help("Open full window")
         }
@@ -70,23 +66,47 @@ struct FloatingPanelView: View {
         .padding(.vertical, 12)
     }
 
+    private func openFullWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        for w in NSApp.windows where !(w is FloatingPanel) {
+            w.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    private func toggleConversation() {
+        if appState.isConversationMode {
+            appState.stopConversationMode()
+        } else {
+            appState.startConversationMode()
+        }
+    }
+
     // MARK: - Conversation
 
+    @ViewBuilder
     private var conversationScroll: some View {
+        if appState.agentMessages.isEmpty {
+            FocusScrollView { panelEmptyState.padding(.top, 24).frame(maxWidth: .infinity) }
+                .frame(maxHeight: .infinity)
+        } else if SpeechService.isVoiceOverActive {
+            TranscriptView(messages: appState.agentMessages)
+                .frame(maxHeight: .infinity)
+        } else {
+            bubbles
+        }
+    }
+
+    private var bubbles: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                if appState.agentMessages.isEmpty {
-                    panelEmptyState
-                        .padding(.top, 24)
-                        .frame(maxWidth: .infinity)
-                } else {
-                    LazyVStack(spacing: 10) {
-                        ForEach(appState.agentMessages) { msg in
-                            PanelBubble(message: msg)
-                        }
+                LazyVStack(spacing: 10) {
+                    ForEach(appState.agentMessages) { msg in
+                        PanelBubble(message: msg)
                     }
-                    .padding(12)
                 }
+                .padding(12)
+                // See TalkView: VoiceOver reads TranscriptView instead.
+                .accessibilityHidden(true)
             }
             .frame(maxHeight: .infinity)
             .onChange(of: appState.agentMessages.count) { _, _ in
@@ -154,13 +174,7 @@ struct FloatingPanelView: View {
             }
             .frame(height: 18)
 
-            Button {
-                if appState.isConversationMode {
-                    appState.stopConversationMode()
-                } else {
-                    appState.startConversationMode()
-                }
-            } label: {
+            Button(action: toggleConversation) {
                 ZStack {
                     Circle()
                         .fill(appState.isConversationMode ? Color.red : Color.accentColor)
@@ -176,6 +190,7 @@ struct FloatingPanelView: View {
             .buttonStyle(.plain)
             .scaleEffect(appState.isAgentListening ? 1.08 : 1.0)
             .animation(.spring(response: 0.3), value: appState.isAgentListening)
+            .keyReachable(toggleConversation)
             .accessibilityLabel(appState.isConversationMode ? "End conversation" : "Start conversation with Oralis")
 
             Text(appState.isConversationMode ? "Say \"stop\" to end" : "Tap to start")
@@ -228,6 +243,7 @@ struct PanelChip: View {
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .keyReachable { appState.sendAgentMessage(text) }
         .accessibilityLabel(text)
     }
 }

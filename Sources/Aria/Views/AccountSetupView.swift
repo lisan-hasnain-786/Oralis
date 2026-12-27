@@ -33,7 +33,7 @@ struct AccountSetupView: View {
 
             Divider()
 
-            ScrollView {
+            FocusScrollView {
                 VStack(spacing: 20) {
                     if signingIn {
                         HStack(spacing: 10) {
@@ -215,6 +215,7 @@ struct ImportedAccountRow: View {
             Spacer()
             Button("Add") { onAdd() }
                 .buttonStyle(.borderedProminent)
+                .keyReachable(onAdd)
                 .accessibilityLabel("Add \(account.emailAddress)")
         }
         .padding(.horizontal, 16)
