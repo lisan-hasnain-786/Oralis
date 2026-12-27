@@ -138,8 +138,9 @@ private struct FollowsFocus: ViewModifier {
 
     func body(content: Content) -> some View {
         content.focused($isFocused).id(id).onChange(of: isFocused) { _, focused in
-            // Only for the keyboard: a click must not move the page.
-            if focused, NSApp.currentEvent?.type == .keyDown { follow?(id) }
+            // A click must not move the page. The key press can be over by now, so it can't be asked for.
+            let event = NSApp.currentEvent?.type
+            if focused, event != .leftMouseDown, event != .leftMouseUp { follow?(id) }
         }
     }
 }
