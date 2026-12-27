@@ -94,15 +94,17 @@ OPENING ORALIS FOR THE FIRST TIME
 
 1. Drag Oralis onto the Applications folder, next to it in this window.
 
-2. Open your Applications folder, find Oralis, then Control-click it (with VoiceOver,
-   press Control+Option+Shift+M to open its menu) and choose Open.
+2. Open your Applications folder and open Oralis. macOS says it is not opened, because
+   Apple could not verify it. Choose Done. Do not choose Move to Trash.
 
-3. macOS will say it cannot verify the developer. Choose Open. You only do this once.
+3. Open System Settings, then Privacy & Security. Go down to the Security section and
+   choose "Open Anyway" next to Oralis. The button only appears after you have done step 2.
 
-If there is no Open button (macOS 15 or later):
-   a. Open System Settings, then Privacy & Security.
-   b. Scroll to the Security section and choose "Open Anyway" next to Oralis.
-   c. Enter your password, then choose Open.
+4. The warning comes back once more. This time choose Open Anyway (or Open), and enter your
+   Mac password if it is asked for. You only do this once.
+
+On macOS 14 (Sonoma) there is a shorter way: in Applications, Control-click Oralis (with
+VoiceOver, press Control+Option+Shift+M to open its menu), choose Open, then Open again.
 
 Or, in Terminal, run this once and then open Oralis normally:
    xattr -dr com.apple.quarantine /Applications/Oralis.app

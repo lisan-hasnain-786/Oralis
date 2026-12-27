@@ -1,0 +1,102 @@
+name: Check the public download
+
+# GitHub's Intel machines are not used: their virtual graphics card crashes Apple's own
+# drawing code. The Intel half of the app is started through Rosetta instead.
+#
+# Downloads the latest released DMG the way a person would and opens it on each macOS
+# version that GitHub has test machines for. It only reads the release; it never publishes anything.
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  pull_request:
+    paths: [".github/workflows/check-download.yml", "build_dmg.sh", "install.sh"]
+
+permissions:
+  contents: read
+
+jobs:
+  open:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the latest DMG and check the signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sw_vers; uname -m
+          mkdir -p /tmp/shots /tmp/dl
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.dmg' --dir /tmp/dl
+          mv /tmp/dl/*.dmg /tmp/Oralis.dmg
+          hdiutil verify /tmp/Oralis.dmg
+          hdiutil attach /tmp/Oralis.dmg -nobrowse -readonly -mountpoint /tmp/dmg
+          mkdir -p /tmp/try
+          ditto /tmp/dmg/Oralis.app /tmp/try/Oralis.app
+          hdiutil detach /tmp/dmg
+          codesign --verify --deep --strict --verbose=2 /tmp/try/Oralis.app
+          codesign -dvv /tmp/try/Oralis.app
+      - name: Open it, once the macOS warning has been passed
+        run: |
+          open -n /tmp/try/Oralis.app
+          for i in $(seq 1 20); do sleep 1; pgrep -x Oralis >/dev/null || { echo "gone after $i s"; break; }; done
+          screencapture -x /tmp/shots/opened.png || true
+          if ! pgrep -x Oralis; then
+            echo "--- run directly"
+            /tmp/try/Oralis.app/Contents/MacOS/Oralis > /tmp/shots/out.txt 2>&1 & p=$!
+            sleep 15; kill $p 2>/dev/null || true; wait $p || echo "exit $?"
+            tail -c 6000 /tmp/shots/out.txt
+            sleep 15
+            log show --last 2m --style compact --predicate 'process == "Oralis" OR eventMessage CONTAINS "com.oralis.app"' | grep -iE 'error|fault|exception|crash|terminat|exit|kill|denied' | tail -40 || true
+            ls ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports
+            cat ~/Library/Logs/DiagnosticReports/Oralis* | head -c 25000 || true
+            exit 1
+          fi
+          pkill -x Oralis
+      - name: Open the Intel half of the app
+        if: always()
+        run: |
+          arch -x86_64 /usr/bin/true
+          file /tmp/try/Oralis.app/Contents/MacOS/Oralis
+          arch -x86_64 /tmp/try/Oralis.app/Contents/MacOS/Oralis > /tmp/shots/intel.txt 2>&1 &
+          sleep 20
+          pgrep -x Oralis || { cat /tmp/shots/intel.txt; exit 1; }
+          pkill -x Oralis
+      - name: Install with the Terminal one-liner's script
+        if: always()
+        run: |
+          # GitHub limits anonymous requests per address, and its test machines share addresses.
+          if ! curl -fsS -o /dev/null "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest"; then
+            echo "::warning::Installer not tested on this machine: GitHub's request limit is used up."
+            exit 0
+          fi
+          INSTALL_DIR=/tmp/installed bash install.sh
+          open -n /tmp/installed/Oralis.app
+          sleep 15
+          pgrep -x Oralis
+          pkill -x Oralis
+      - name: Say what macOS shows someone who downloads it in a browser
+        if: always()
+        run: |
+          spctl --status || true
+          xattr -r -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;$(uuidgen)" /tmp/try/Oralis.app
+          if spctl --assess --type execute --verbose=4 /tmp/try/Oralis.app; then
+            echo "::notice::macOS opens the download with no warning."
+          else
+            echo "::warning::macOS blocks the download the first time, because it is not notarized by Apple."
+          fi
+          xcrun stapler validate /tmp/try/Oralis.app || true
+          (open -n /tmp/try/Oralis.app || true) &
+          sleep 15
+          screencapture -x /tmp/shots/downloaded.png || true
+          pgrep -x Oralis && echo "process waits behind the macOS warning" || echo "process did not start"
+          pkill -x Oralis || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screens-${{ matrix.os }}
+          path: /tmp/shots
