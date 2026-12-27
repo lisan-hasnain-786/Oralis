@@ -80,10 +80,6 @@ final class SpeechService: NSObject, ObservableObject {
         let timeoutSecs = max(Double(text.count) / 12.0 + 6.0, 10.0)
         speakingTimeoutTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(timeoutSecs * 1_000_000_000))
-            // A slow reading speed takes longer than the estimate: don't open the microphone mid-sentence.
-            while let self, !Task.isCancelled, self.synthesizer.isSpeaking || self.audioPlayer?.isPlaying == true {
-                try? await Task.sleep(nanoseconds: 500_000_000)
-            }
             guard let self, !Task.isCancelled else { return }
             oralisLog("speech: finish signal never arrived, released by timeout after \(Int(timeoutSecs))s")
             self.isSpeaking = false
@@ -92,7 +88,7 @@ final class SpeechService: NSObject, ObservableObject {
         // Try ElevenLabs if a voice ID is selected and API key or proxy is configured
         if prefs.useElevenLabs, !prefs.elevenLabsVoiceID.isEmpty,
            SpeechService.elevenLabsEnabled {
-            elevenLabsTask = Task { await speakElevenLabs(text, voiceID: prefs.elevenLabsVoiceID) }
+            Task { await speakElevenLabs(text, voiceID: prefs.elevenLabsVoiceID) }
         } else {
             speakApple(text, prefs: prefs)
         }
@@ -140,9 +136,6 @@ final class SpeechService: NSObject, ObservableObject {
 
     // MARK: - ElevenLabs TTS
 
-    /// The sound being fetched. Cancelled by `stopSpeaking`, so that nothing plays after "stop".
-    private var elevenLabsTask: Task<Void, Never>?
-
     private func speakElevenLabs(_ text: String, voiceID: String) async {
         // Use proxy if configured, otherwise call ElevenLabs API directly
         let useProxy = !SpeechService.elevenLabsProxyURL.isEmpty
@@ -170,7 +163,6 @@ final class SpeechService: NSObject, ObservableObject {
             }
 
             let (data, response) = try await URLSession.shared.data(for: req)
-            guard !Task.isCancelled else { return }
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                 // Fall back to Apple on error
                 speakApple(text, prefs: preferences)
@@ -182,7 +174,6 @@ final class SpeechService: NSObject, ObservableObject {
             audioPlayer?.play()
             // isSpeaking already set to true in speak() before this Task ran
         } catch {
-            guard !Task.isCancelled else { return }
             speakApple(text, prefs: preferences)
         }
     }
@@ -198,8 +189,6 @@ final class SpeechService: NSObject, ObservableObject {
     func stopSpeaking() {
         speakingTimeoutTask?.cancel()
         speakingTimeoutTask = nil
-        elevenLabsTask?.cancel()
-        elevenLabsTask = nil
         synthesizer.stopSpeaking(at: .immediate)
         audioPlayer?.stop()
         audioPlayer = nil

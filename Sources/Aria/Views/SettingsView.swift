@@ -122,7 +122,6 @@ struct AccountsDetailView: View {
                         .font(.body.weight(.medium))
                 }
                 .buttonStyle(.borderedProminent)
-                .keyReachable { showAdd = true }
                 .accessibilityLabel("Add a new email account")
             }
             .padding(24)
@@ -162,9 +161,6 @@ struct AccountDetailRow: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
             }
-            // Only the words are read as one. Joining the whole row hid the Remove button from VoiceOver.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(account.displayName), \(account.emailAddress), \(account.provider.rawValue)\(account.useOAuth ? ", SSO" : "")")
             Spacer()
             Button(role: .destructive) {
                 showConfirm = true
@@ -173,7 +169,6 @@ struct AccountDetailRow: View {
                     .foregroundStyle(.red)
             }
             .buttonStyle(.plain)
-            .keyReachable { showConfirm = true }
             .accessibilityLabel("Remove \(account.displayName)")
             .confirmationDialog("Remove \(account.displayName)?", isPresented: $showConfirm, titleVisibility: .visible) {
                 Button("Remove", role: .destructive) { onRemove() }
@@ -182,7 +177,8 @@ struct AccountDetailRow: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(account.displayName), \(account.emailAddress), \(account.provider.rawValue)\(account.useOAuth ? ", SSO" : "")")
     }
 }
 
@@ -277,7 +273,6 @@ struct UpdatesDetailView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.green)
-                        .keyReachable { updater.openDownloadPage() }
                         .accessibilityLabel("Download Oralis version \(updater.latestVersion ?? "")")
                     }
                     .padding(16)
@@ -291,11 +286,10 @@ struct UpdatesDetailView: View {
                     Label("Check Now", systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(.bordered)
-                .keyReachable { Task { await updater.checkForUpdates() } }
                 .disabled(updater.isChecking)
                 .accessibilityLabel("Check for updates now")
 
-                Text("After downloading, open the DMG and drag Oralis to Applications. If macOS blocks it the first time, open System Settings, Privacy & Security, and choose Open Anyway.")
+                Text("After downloading, open the DMG and drag Oralis to Applications, then run: xattr -cr /Applications/Oralis.app")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
@@ -318,7 +312,7 @@ struct AboutDetailView: View {
                 VStack(spacing: 0) {
                     SettingsRow(label: "Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
                     Divider().padding(.leading, 16)
-                    SettingsRow(label: "AI Model", value: "Claude Haiku, with your own Anthropic key")
+                    SettingsRow(label: "AI Model", value: "Claude Haiku (via proxy)")
                     Divider().padding(.leading, 16)
                     SettingsRow(label: "Inspired by", value: "Lumin for iOS")
                 }
@@ -326,7 +320,7 @@ struct AboutDetailView: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     LinkRow(label: "View Source on GitHub",   icon: "chevron.left.forwardslash.chevron.right", url: "https://github.com/lisan-hasnain-786/Oralis")
-                    LinkRow(label: "Privacy & Security",     icon: "lock.shield.fill",                       url: "https://github.com/lisan-hasnain-786/Oralis#readme")
+                    LinkRow(label: "Privacy & Security",     icon: "lock.shield.fill",                       url: "https://github.com/lisan-hasnain-786/Oralis#privacy--security")
                     LinkRow(label: "Report an Issue",        icon: "exclamationmark.bubble.fill",             url: "https://github.com/lisan-hasnain-786/Oralis/issues")
                 }
                 .background(Color.secondary.opacity(0.06))

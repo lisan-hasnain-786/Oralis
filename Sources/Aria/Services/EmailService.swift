@@ -35,10 +35,6 @@ struct DraftMessage {
     var body: String
     var replyToMessageID: String?
     var forwardOfMessageID: String?
-    var inReplyTo: String? = nil
-    var references: String? = nil
-    /// Gmail's own ID of the conversation a reply belongs to.
-    var remoteThreadID: String? = nil
 }
 
 // MARK: - Factory

@@ -129,7 +129,7 @@ final class AIAgentService: ObservableObject {
         let messages = buildMessages(history: history, userMessage: userMessage, context: context)
         let body = try JSONEncoder().encode(ClaudeRequest(
             model: model,
-            max_tokens: 4096,   // the model's own thinking counts towards this
+            max_tokens: 1024,
             system: systemPrompt + Personality.promptBlock,
             messages: messages
         ))
@@ -168,44 +168,17 @@ final class AIAgentService: ObservableObject {
         let rawBody = String(data: data, encoding: .utf8) ?? ""
 
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            oralisLog("AI: HTTP \(http.statusCode)")
-            throw OralisError.apiError(Self.problem(status: http.statusCode, body: rawBody))
+            throw OralisError.apiError("HTTP \(http.statusCode): \(rawBody.prefix(300))")
         }
 
-        let text = try Self.reply(from: data)
-        let actions = AIAgentService.jsonBlocks(in: text).compactMap { parseAction(String(text[$0])) }
-        return AgentResponse(text: text, actions: Array(actions.prefix(5)))
-    }
-
-    /// The words of an answer. Throws, with a sentence to read aloud, when there are none.
-    static func reply(from data: Data) throws -> String {
-        guard let result = try? JSONDecoder().decode(ClaudeResponse.self, from: data) else {
-            throw OralisError.apiError("The AI sent an answer I couldn't read. Please try again.")
-        }
-        if result.stop_reason == "refusal" {
-            throw OralisError.apiError("The AI declined that request. Try asking in another way.")
-        }
-        var text = result.content.filter { $0.type == "text" }.compactMap(\.text).joined()
-        if result.stop_reason == "max_tokens" {
-            // The answer was cut off. An action that is only half there must not be read out.
-            let end = jsonBlocks(in: text).last?.upperBound ?? text.startIndex
-            if let open = text[end...].firstIndex(of: "{") { text = String(text[..<open]) }
-        }
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw OralisError.apiError("The AI didn't give an answer. Please ask again.")
-        }
-        return text
-    }
-
-    /// What to tell the user when Anthropic refuses a request.
-    static func problem(status: Int, body: String) -> String {
-        let reason = OralisError.readable(body)
-        switch status {
-        case 401: return "Anthropic didn't accept your API key. Check it in Settings, under Voice."
-        case 403: return "Your Anthropic API key isn't allowed to do this. Check it in Settings, under Voice."
-        case 429: return "Anthropic is limiting requests on your key right now. Please try again in a minute."
-        case 500...: return "Anthropic is having trouble right now. Please try again in a minute."
-        default: return reason.isEmpty ? "The AI could not answer. Please try again." : reason
+        // Catch decode failures and surface the raw response so errors are visible
+        do {
+            let result = try JSONDecoder().decode(ClaudeResponse.self, from: data)
+            let text = result.content.first(where: { $0.type == "text" })?.text ?? ""
+            let actions = AIAgentService.jsonBlocks(in: text).compactMap { parseAction(String(text[$0])) }
+            return AgentResponse(text: text, actions: Array(actions.prefix(5)))
+        } catch {
+            throw OralisError.apiError(rawBody.isEmpty ? error.localizedDescription : String(rawBody.prefix(300)))
         }
     }
 
@@ -238,9 +211,8 @@ final class AIAgentService: ObservableObject {
             contextParts.append("FORM PAGE OPEN: \(urlStr)\n\(preview)")
         }
         if let thread = context.selectedThread {
-            let message = thread.latestReceived
-            let body = message.map { String($0.bodyPlain.prefix(500)) } ?? ""
-            contextParts.append("SELECTED EMAIL:\nSubject: \(thread.subject)\nFrom: \(message?.from.display ?? "unknown")\n\(body)")
+            let body = thread.messages.first.map { String($0.bodyPlain.prefix(500)) } ?? ""
+            contextParts.append("SELECTED EMAIL:\nSubject: \(thread.subject)\nFrom: \(thread.participants.first?.display ?? "unknown")\n\(body)")
         }
 
         if !contextParts.isEmpty {
@@ -454,5 +426,4 @@ private struct ClaudeResponse: Decodable {
         var text: String?
     }
     var content: [Content]
-    var stop_reason: String?
 }

@@ -8,6 +8,11 @@ final class MenuBarController: NSObject, ObservableObject {
 
     private var statusItem: NSStatusItem?
     private var panel: FloatingPanel?
+    private var eventMonitor: Any?
+
+    // Current hotkey (default ⌥Space)
+    @Published var shortcutKeyCode: UInt32   = UInt32(kVK_Space)
+    @Published var shortcutModifiers: UInt32 = UInt32(optionKey)
 
     private weak var appState: AppState?
     private var panelSetUp = false
@@ -19,6 +24,8 @@ final class MenuBarController: NSObject, ObservableObject {
         panelSetUp = true
         buildStatusItem()
         buildPanel(appState: appState)
+        loadSavedShortcut()
+        installEventMonitor()
     }
 
     // MARK: - Status item
@@ -67,7 +74,8 @@ final class MenuBarController: NSObject, ObservableObject {
         // ── Window ─────────────────────────────────────────────────────
         let panelItem = NSMenuItem(title: "Show Panel",
                                    action: #selector(togglePanel),
-                                   keyEquivalent: "")
+                                   keyEquivalent: " ")
+        panelItem.keyEquivalentModifierMask = [.option]
         panelItem.target = self
         panelItem.image  = NSImage(systemSymbolName: "rectangle.inset.filled", accessibilityDescription: nil)
         menu.addItem(panelItem)
@@ -194,6 +202,40 @@ final class MenuBarController: NSObject, ObservableObject {
         origin.y = max(screen.minY + 8, origin.y)
         panel.setFrameOrigin(origin)
     }
+
+    // MARK: - Global keyboard shortcut
+
+    func installEventMonitor() {
+        if let old = eventMonitor { NSEvent.removeMonitor(old) }
+        eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            Task { @MainActor [weak self] in self?.handleGlobalKey(event) }
+        }
+    }
+
+    private func handleGlobalKey(_ event: NSEvent) {
+        let flags = event.modifierFlags.carbonFlags
+        guard flags == shortcutModifiers,
+              UInt32(event.keyCode) == shortcutKeyCode
+        else { return }
+        togglePanel()
+    }
+
+    func updateShortcut(keyCode: UInt32, modifiers: UInt32) {
+        shortcutKeyCode   = keyCode
+        shortcutModifiers = modifiers
+        UserDefaults.standard.set(keyCode,   forKey: "oralis.hotkey.keyCode")
+        UserDefaults.standard.set(modifiers, forKey: "oralis.hotkey.modifiers")
+        installEventMonitor()
+    }
+
+    func loadSavedShortcut() {
+        let kc = UserDefaults.standard.object(forKey: "oralis.hotkey.keyCode")   as? UInt32
+        let m  = UserDefaults.standard.object(forKey: "oralis.hotkey.modifiers") as? UInt32
+        if let kc, let m {
+            shortcutKeyCode   = kc
+            shortcutModifiers = m
+        }
+    }
 }
 
 // MARK: - NSWindowDelegate
@@ -227,31 +269,16 @@ final class FloatingPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
-// MARK: - Global keyboard shortcut
+// MARK: - NSEvent.ModifierFlags → Carbon modifier mask
 
-/// Option+Space from any app. Nil if macOS refuses the shortcut.
-final class GlobalHotKey {
-    private var reference: EventHotKeyRef?
-    private var handler: EventHandlerRef?
-    private let action: () -> Void
-
-    init?(keyCode: UInt32 = UInt32(kVK_Space), modifiers: UInt32 = UInt32(optionKey), action: @escaping () -> Void) {
-        self.action = action
-        var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, context in
-            guard let context else { return noErr }
-            Unmanaged<GlobalHotKey>.fromOpaque(context).takeUnretainedValue().action()
-            return noErr
-        }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &handler)
-        let identifier = EventHotKeyID(signature: OSType(0x4F52_4C53), id: 1)
-        guard RegisterEventHotKey(keyCode, modifiers, identifier, GetApplicationEventTarget(), 0, &reference) == noErr else {
-            return nil
-        }
-    }
-
-    deinit {
-        if let reference { UnregisterEventHotKey(reference) }
-        if let handler { RemoveEventHandler(handler) }
+private extension NSEvent.ModifierFlags {
+    var carbonFlags: UInt32 {
+        var c: UInt32 = 0
+        if contains(.command) { c |= UInt32(cmdKey) }
+        if contains(.option)  { c |= UInt32(optionKey) }
+        if contains(.shift)   { c |= UInt32(shiftKey) }
+        if contains(.control) { c |= UInt32(controlKey) }
+        return c
     }
 }
 

@@ -4,14 +4,7 @@ A voice-first assistant for email and calendar, built for blind and visually imp
 
 ### What's new
 
-Oralis 4.4 fixes bugs. Please update.
-
-- **Greeting:** Oralis no longer calls everyone Hasnain. To be greeted by name, type yours in **Settings > Voice**.
-- **Replies:** they go to the other person, also when the last email in the conversation was yours, and stay in the same conversation. Forwarding includes the original email, but not its attachments.
-- **Reading:** Oralis reads the newest email you received, and handles older character sets.
-- **Calendar:** when Oralis can't understand a date it asks you, and no longer guesses.
-- **Accounts:** removing one also removes its saved login and mail from your Mac. Mail from two accounts no longer mixes.
-- **Keyboard and VoiceOver:** Option+Space works from any app without the Accessibility permission. Tab reaches the buttons. Command+A and Command+Delete work in text fields again, and deleting or archiving selected emails asks first.
+- **Correct steps for opening Oralis the first time.** The "READ ME FIRST" file in the DMG now starts with the steps that work on macOS 15 and later. macOS still shows its warning once. The app itself works the same as 4.3, so if you already have 4.3 you do not need this update.
 
 New in 4.3: your Anthropic and ElevenLabs keys show as dots in Settings, so nobody can read them if you share your screen.
 

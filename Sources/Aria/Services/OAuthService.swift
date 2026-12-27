@@ -269,15 +269,9 @@ private extension Data {
     }
 }
 
-extension CharacterSet {
-    /// Characters that never need escaping. `.urlQueryAllowed` leaves "&", "+" and "=" as they are,
-    /// which cuts a value short or turns a plus sign into a space.
-    static let urlValueAllowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-}
-
-extension [String: String] {
+private extension [String: String] {
     func percentEncoded() -> Data? {
-        map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: .urlValueAllowed) ?? "")" }
+        map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")" }
             .joined(separator: "&")
             .data(using: .utf8)
     }

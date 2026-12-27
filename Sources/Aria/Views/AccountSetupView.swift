@@ -97,8 +97,6 @@ struct AccountSetupView: View {
 
             Button("Cancel", role: .cancel) { dismiss() }
                 .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .keyReachable { dismiss() }
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 16)
         }
@@ -285,7 +283,6 @@ struct ProviderSignInButton: View {
             .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
-        .keyReachable(action)
         .accessibilityLabel("\(label). \(subtitle)")
     }
 }

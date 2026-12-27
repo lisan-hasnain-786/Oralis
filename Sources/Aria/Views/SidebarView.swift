@@ -7,7 +7,7 @@ struct SidebarView: View {
         List(selection: Binding(
             get: { appState.selectedAccount?.id },
             set: { id in
-                if let account = appState.accounts.first(where: { $0.id == id }) { appState.select(account) }
+                appState.selectedAccount = appState.accounts.first { $0.id == id }
                 if let acc = appState.selectedAccount {
                     Task { await appState.refreshInbox(for: acc) }
                 }

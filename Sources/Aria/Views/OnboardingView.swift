@@ -60,12 +60,14 @@ struct OnboardingView: View {
             VStack(spacing: 6) {
                 FeatureRow(icon: "mic.fill",          text: "Talk to manage your inbox")
                 FeatureRow(icon: "brain.head.profile", text: "AI understands natural language")
-                FeatureRow(icon: "lock.shield.fill",  text: "Your sign-in stays in your Mac's Keychain")
+                FeatureRow(icon: "lock.shield.fill",  text: "Everything stays on your device")
             }
 
             Spacer()
 
-            Button(action: showSignIn) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.4)) { step = .signIn }
+            } label: {
                 Text("Get Started")
                     .font(.headline)
                     .frame(maxWidth: 280)
@@ -75,7 +77,6 @@ struct OnboardingView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
-            .keyReachable(showSignIn)
             .accessibilityLabel("Get started — set up your email account")
             .padding(.bottom, 40)
         }
@@ -110,6 +111,18 @@ struct OnboardingView: View {
                     subtitle: "Gmail, Google Workspace",
                     tint: Color(red: 0.85, green: 0.26, blue: 0.21)
                 ) { showAccountSetup = true }
+
+                OnboardingProviderButton(
+                    label: "Continue with Microsoft",
+                    subtitle: "Outlook, Hotmail, Live",
+                    tint: Color(red: 0.0, green: 0.47, blue: 0.84)
+                ) { showAccountSetup = true }
+
+                OnboardingProviderButton(
+                    label: "Other account",
+                    subtitle: "Yahoo, iCloud, or custom IMAP",
+                    tint: .secondary
+                ) { showAccountSetup = true }
             }
             .padding(.horizontal, 32)
 
@@ -119,7 +132,6 @@ struct OnboardingView: View {
                 completeOnboarding()
             }
             .buttonStyle(.plain)
-            .keyReachable(completeOnboarding)
             .foregroundStyle(.secondary)
             .padding(.bottom, 32)
             .accessibilityLabel("Skip account setup and go to the main screen")
@@ -169,17 +181,12 @@ struct OnboardingView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
-            .keyReachable(completeOnboarding)
             .accessibilityLabel("Finish setup and open the main screen")
             .padding(.bottom, 40)
         }
     }
 
     // MARK: - Helpers
-
-    private func showSignIn() {
-        withAnimation(.easeInOut(duration: 0.4)) { step = .signIn }
-    }
 
     private func completeOnboarding() {
         UserDefaults.standard.set(true, forKey: "oralis.onboardingComplete")
@@ -240,7 +247,6 @@ struct OnboardingProviderButton: View {
             .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
-        .keyReachable(action)
         .accessibilityLabel("\(label). \(subtitle)")
     }
 }
