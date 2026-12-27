@@ -154,7 +154,7 @@ struct VoiceSettingsView: View {
                 .foregroundStyle(.secondary)
 
             KeyPopUp("Language", selection: Binding(get: { prefs.language }, set: pickLanguage),
-                     items: SupportedLanguage.all.map { ($0.id, "\($0.flag) \($0.name)") })
+                     items: SupportedLanguage.all.map { ($0.id, $0.name) })
                 .fixedSize()
                 .followsFocus()
         }

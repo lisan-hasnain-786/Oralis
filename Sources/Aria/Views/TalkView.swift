@@ -55,7 +55,9 @@ struct TalkView: View {
 
     @ViewBuilder
     private var conversationArea: some View {
-        if SpeechService.isVoiceOverActive, !appState.agentMessages.isEmpty {
+        if appState.agentMessages.isEmpty {
+            FocusScrollView { emptyState.padding(.top, 60).frame(maxWidth: .infinity) }
+        } else if SpeechService.isVoiceOverActive {
             TranscriptView(messages: appState.agentMessages)
         } else {
             bubbles
@@ -65,23 +67,17 @@ struct TalkView: View {
     private var bubbles: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                if appState.agentMessages.isEmpty {
-                    emptyState
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 60)
-                } else {
-                    LazyVStack(spacing: 12) {
-                        ForEach(appState.agentMessages) { msg in
-                            MessageBubble(message: msg)
-                        }
+                LazyVStack(spacing: 12) {
+                    ForEach(appState.agentMessages) { msg in
+                        MessageBubble(message: msg)
                     }
-                    .padding(16)
-                    // Always hidden from VoiceOver navigation. macOS 27 has a SwiftUI bug
-                    // where VoiceOver querying dynamic message elements causes
-                    // AccessibilityNode.accessibilityLabel() infinite recursion → stack overflow.
-                    // With VoiceOver on, TranscriptView shows the same messages instead.
-                    .accessibilityHidden(true)
                 }
+                .padding(16)
+                // Always hidden from VoiceOver navigation. macOS 27 has a SwiftUI bug
+                // where VoiceOver querying dynamic message elements causes
+                // AccessibilityNode.accessibilityLabel() infinite recursion → stack overflow.
+                // With VoiceOver on, TranscriptView shows the same messages instead.
+                .accessibilityHidden(true)
             }
             .onChange(of: appState.agentMessages.count) { _, _ in
                 if let last = appState.agentMessages.last {
