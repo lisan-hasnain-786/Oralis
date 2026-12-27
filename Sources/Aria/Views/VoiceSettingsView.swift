@@ -6,6 +6,7 @@ struct VoiceSettingsView: View {
     @EnvironmentObject var appState: AppState
     @State private var prefs         = VoicePreferencesStore.shared.current
     @AppStorage("oralis.talkOver") private var talkOver = true
+    @AppStorage(AppState.userNameKey) private var userName = ""
     @State private var perVoiceTick = 0
     @State private var elevenLabsKey: String = UserDefaults.standard.string(forKey: "oralis.elevenLabsAPIKey") ?? ""
     @State private var voices        = OralisVoice.allVoices(for: VoicePreferencesStore.shared.current.language)
@@ -115,24 +116,27 @@ struct VoiceSettingsView: View {
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Preview text — type any sentence to hear it spoken")
 
-                Button {
-                    if isPreviewing {
-                        appState.speech.stopSpeaking()
-                        isPreviewing = false
-                    } else {
-                        isPreviewing = true
-                        appState.speech.speak(previewText, prefs: prefs)
-                    }
-                } label: {
+                Button(action: togglePreview) {
                     Label(isPreviewing ? "Stop" : "Play",
                           systemImage: isPreviewing ? "stop.fill" : "play.fill")
                 }
                 .buttonStyle(.borderedProminent)
+                .keyReachable(togglePreview)
                 .accessibilityLabel(isPreviewing ? "Stop preview" : "Play voice preview")
             }
         }
         .onReceive(appState.speech.$isSpeaking) { speaking in
             if !speaking { isPreviewing = false }
+        }
+    }
+
+    private func togglePreview() {
+        if isPreviewing {
+            appState.speech.stopSpeaking()
+            isPreviewing = false
+        } else {
+            isPreviewing = true
+            appState.speech.speak(previewText, prefs: prefs)
         }
     }
 
@@ -267,13 +271,12 @@ struct VoiceSettingsView: View {
             }
             .accessibilityLabel("Selected voice: \(filteredVoices.first(where: { $0.id == selectedVoiceID })?.name ?? "none")")
 
-            Button {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.universalaccess")!)
-            } label: {
+            Button(action: openVoiceDownloads) {
                 Label("Download more voices in System Settings…", systemImage: "arrow.down.circle")
                     .font(.callout)
             }
             .buttonStyle(.plain)
+            .keyReachable(openVoiceDownloads)
             .foregroundStyle(Color.accentColor)
         }
     }
@@ -502,6 +505,18 @@ struct VoiceSettingsView: View {
     private var readingSettingsSection: some View {
         VStack(alignment: .leading, spacing: 20) {
 
+            // ── Name used in the greeting ──────────────────────────────
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Your Name")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                TextField("Optional", text: $userName)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel("Your name, optional. Oralis says it when it greets you.")
+            }
+
+            Divider()
+
             // ── Email reading order ────────────────────────────────────
             VStack(alignment: .leading, spacing: 8) {
                 Text("Email Reading Order")
@@ -661,13 +676,12 @@ struct VoiceSettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Button {
-                NSWorkspace.shared.open(URL(string: "https://console.anthropic.com/settings/keys")!)
-            } label: {
+            Button(action: openKeyPage) {
                 Label("Get an API key at console.anthropic.com…", systemImage: "arrow.up.right.square")
                     .font(.callout)
             }
             .buttonStyle(.plain)
+            .keyReachable(openKeyPage)
             .foregroundStyle(Color.accentColor)
         }
     }
@@ -693,6 +707,14 @@ struct VoiceSettingsView: View {
     }
 
     // MARK: - Helpers
+
+    private func openVoiceDownloads() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.universalaccess")!)
+    }
+
+    private func openKeyPage() {
+        NSWorkspace.shared.open(URL(string: "https://console.anthropic.com/settings/keys")!)
+    }
 
     private func previewVoice(id: String) {
         var p = prefs; p.voiceIdentifier = id

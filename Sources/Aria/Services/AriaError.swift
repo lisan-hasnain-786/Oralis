@@ -15,7 +15,7 @@ enum OralisError: LocalizedError {
         case .notImplemented(let feature):
             return "\(feature) is not yet implemented."
         case .apiError(let msg):
-            return "API error: \(msg)"
+            return Self.readable(msg)
         case .missingAPIKey:
             return "Anthropic API key not set. Add it in Settings."
         case .unsubscribeFailed(let reason):
@@ -23,6 +23,15 @@ enum OralisError: LocalizedError {
         case .networkError(let err):
             return "Network error: \(err.localizedDescription)"
         }
+    }
+
+    /// Services answer errors as JSON. These messages are read aloud, so only the sentence inside is kept.
+    static func readable(_ message: String) -> String {
+        guard let start = message.firstIndex(of: "{") else { return message }
+        guard let object = try? JSONSerialization.jsonObject(with: Data(message[start...].utf8)) as? [String: Any],
+              let text = (object["error"] as? [String: Any])?["message"] as? String, !text.isEmpty
+        else { return "The service answered with an error." }
+        return text
     }
 }
 

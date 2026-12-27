@@ -67,3 +67,27 @@ extension View {
         modifier(AccessibleFocusRing())
     }
 }
+
+// MARK: - Keyboard
+
+/// macOS leaves buttons out of the Tab order until "Keyboard navigation" is switched on in
+/// System Settings. This puts a button in it either way; Space and Return press it.
+private struct KeyReachable: ViewModifier {
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        if NSApp.isFullKeyboardAccessEnabled {
+            content
+        } else {
+            content.focusable(isEnabled).onKeyPress(keys: [.space, .return], phases: .down) { _ in
+                action()
+                return .handled
+            }
+        }
+    }
+}
+
+extension View {
+    func keyReachable(_ action: @escaping () -> Void) -> some View { modifier(KeyReachable(action: action)) }
+}

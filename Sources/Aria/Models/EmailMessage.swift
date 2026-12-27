@@ -7,6 +7,29 @@ struct EmailAddress: Codable, Equatable, Hashable {
     var address: String
 
     var display: String { name.isEmpty ? address : "\(name) <\(address)>" }
+
+    /// Only the address itself. Gmail gives whole header values such as
+    /// `"Lee, Sam" <sam@example.com>`, and the name part may hold another address.
+    var bare: String {
+        if let close = address.lastIndex(of: ">"),
+           let open = address[..<close].lastIndex(of: "<") {
+            return address[address.index(after: open)..<close].trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return address.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Splits a To or Reply-To header into its addresses. Commas inside quoted names don't count.
+    static func list(fromHeader header: String) -> [EmailAddress] {
+        var parts: [String] = [""]
+        var quoted = false
+        for ch in header {
+            if ch == "\"" { quoted.toggle() }
+            if ch == ",", !quoted { parts.append("") } else { parts[parts.count - 1].append(ch) }
+        }
+        return parts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { $0.contains("@") }
+            .map { EmailAddress(name: "", address: $0) }
+    }
 }
 
 // MARK: - EmailMessage
@@ -41,6 +64,17 @@ struct EmailMessage: Identifiable, Codable, Equatable {
     var calendarInvite: CalendarInvite?
     /// Gmail attachment holding the .ics, fetched after the thread loads.
     var calendarAttachmentID: String? = nil
+
+    /// Where the sender asked for replies to go, if not to the From address.
+    var replyTo: [EmailAddress]? = nil
+    /// The Message-ID and References headers, which keep a reply in its conversation.
+    var messageIDHeader: String? = nil
+    var referencesHeader: String? = nil
+    var attachmentCount: Int? = nil
+
+    var isDraft: Bool { labels.contains("DRAFT") }
+    /// Sent by the account's owner rather than received.
+    var isFromOwner: Bool { labels.contains("SENT") && !labels.contains("INBOX") }
 
     var accessibilityLabel: String {
         let readState = isRead ? "" : "Unread. "

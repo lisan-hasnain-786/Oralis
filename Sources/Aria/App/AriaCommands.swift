@@ -21,10 +21,6 @@ struct OralisCommands: Commands {
             }
             .keyboardShortcut("N", modifiers: [.command, .shift])
 
-            Button("Add IMAP Account…") {
-                appState.showIMAPSetup = true
-            }
-
             Divider()
 
             Button("Settings…") {
@@ -48,25 +44,24 @@ struct OralisCommands: Commands {
             Divider()
 
             Button("Delete Selected (\(appState.selectedThreadIDs.count))") {
-                Task { await appState.deleteSelected() }
+                if confirm("Move \(count) to the trash?", action: "Move to Trash") { Task { await appState.deleteSelected() } }
             }
-            .keyboardShortcut(.delete, modifiers: .command)
+            // No shortcut: Command+Delete deletes text while typing, and here it would delete mail.
             .disabled(appState.selectedThreadIDs.isEmpty)
 
             Button("Archive Selected (\(appState.selectedThreadIDs.count))") {
-                Task { await appState.archiveSelected() }
+                if confirm("Archive \(count)?", action: "Archive") { Task { await appState.archiveSelected() } }
             }
             .keyboardShortcut("E", modifiers: .command)
             .disabled(appState.selectedThreadIDs.isEmpty)
 
             Divider()
 
-            Button("Select All") {
+            Button("Select All Emails") {
                 appState.selectedThreadIDs = Set(appState.threads.map(\.id))
             }
-            .keyboardShortcut("A", modifiers: .command)
 
-            Button("Deselect All") {
+            Button("Deselect All Emails") {
                 appState.selectedThreadIDs.removeAll()
             }
             .keyboardShortcut("D", modifiers: .command)
@@ -82,6 +77,20 @@ struct OralisCommands: Commands {
                 appState.sendAgentMessage("Delete all spam and junk emails.")
             }
         }
+    }
+
+    private var count: String {
+        let n = appState.selectedThreadIDs.count
+        return n == 1 ? "1 email" : "\(n) emails"
+    }
+
+    /// The selection can't be seen in the window, so say how much is about to change.
+    private func confirm(_ question: String, action: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = question
+        alert.addButton(withTitle: action)
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     // MARK: - Voice menu

@@ -27,6 +27,12 @@ final class GmailService: EmailService {
         cachedTokens[id] = token
     }
 
+    /// Drops the saved token of an account that was removed.
+    static func forget(_ id: UUID) {
+        tokenLock.lock(); defer { tokenLock.unlock() }
+        cachedTokens[id] = nil
+    }
+
     // The app identifies threads by its own UUIDs; Gmail needs its own thread IDs.
     private static var remoteIDs: [UUID: String] = [:]
 
@@ -182,7 +188,9 @@ final class GmailService: EmailService {
         let encoded = Data(raw.utf8).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
-        let body = try JSONEncoder().encode(["raw": encoded])
+        var message = ["raw": encoded]
+        message["threadId"] = draft.remoteThreadID   // keeps a reply in its conversation
+        let body = try JSONEncoder().encode(message)
         _ = try await execute("messages/send", method: "POST", body: body)
     }
 
@@ -229,7 +237,7 @@ final class GmailService: EmailService {
     }
 
     func searchThreads(query: String) async throws -> [EmailThread] {
-        let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+        let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlValueAllowed) ?? query
         // Gmail leaves Spam and Trash out of searches unless asked to include them.
         let lower = query.lowercased()
         let everywhere = lower.contains("in:spam") || lower.contains("in:trash") || lower.contains("in:anywhere")
@@ -311,14 +319,14 @@ private struct GmailModify: Encodable {
     var removeLabelIds: [String]
 }
 
-private struct GmailThread: Decodable {
+struct GmailThread: Decodable {
     var id: String
     var messages: [GmailMessage]?
 
     func toEmailThread(accountID: UUID) -> EmailThread {
         let msgs = messages?.compactMap { $0.toEmailMessage(accountID: accountID) } ?? []
-        let latest = msgs.last ?? EmailMessage.placeholder(accountID: accountID)
-        return EmailThread(
+        let latest = msgs.last { !$0.isDraft } ?? msgs.last ?? EmailMessage.placeholder(accountID: accountID)
+        var thread = EmailThread(
             id: UUID(),
             remoteThreadID: id,
             accountID: accountID,
@@ -329,12 +337,14 @@ private struct GmailThread: Decodable {
             isRead: msgs.allSatisfy(\.isRead),
             isStarred: latest.isStarred,
             labels: latest.labels,
-            snippet: latest.bodyPlain.prefix(120).description
+            snippet: ""
         )
+        thread.snippet = (thread.latestReceived ?? latest).bodyPlain.prefix(120).description
+        return thread
     }
 }
 
-private struct GmailMessage: Decodable {
+struct GmailMessage: Decodable {
     var id: String
     var payload: Payload?
     var labelIds: [String]?
@@ -376,14 +386,22 @@ private struct GmailMessage: Decodable {
 
         return EmailMessage(
             id: UUID(), remoteID: id, accountID: accountID,
-            from: from, to: [], cc: [],
+            from: from, to: EmailAddress.list(fromHeader: header("to")), cc: [],
             subject: subject, bodyPlain: bodyText, bodyHTML: bodyHTML,
             date: date, isRead: isRead, isStarred: isStarred,
             labels: labels, links: links,
             unsubscribeURL: unsubURL, unsubscribeEmail: unsubEmail,
             unsubscribeEmailSubject: unsubSubject, unsubscribeOneClick: oneClick,
-            calendarInvite: invite, calendarAttachmentID: calendarPart?.body?.attachmentId
+            calendarInvite: invite, calendarAttachmentID: calendarPart?.body?.attachmentId,
+            replyTo: EmailAddress.list(fromHeader: header("reply-to")),
+            messageIDHeader: header("message-id"), referencesHeader: header("references"),
+            attachmentCount: attachments(in: payload)
         )
+    }
+
+    private func attachments(in p: Payload?) -> Int {
+        guard let p else { return 0 }
+        return ((p.filename ?? "").isEmpty ? 0 : 1) + (p.parts ?? []).reduce(0) { $0 + attachments(in: $1) }
     }
 
     private func findPart(_ p: Payload?, where match: (Payload) -> Bool) -> Payload? {
@@ -395,17 +413,17 @@ private struct GmailMessage: Decodable {
 
     private func extractPlainText(_ p: Payload?) -> String {
         if let part = findPart(p, where: { ($0.mimeType ?? "").lowercased() == "text/plain" && $0.body?.data != nil }) {
-            return decodeBase64(part.body?.data)
+            return decodeText(part)
         }
         // A single-part message with no explicit type.
-        if let p, p.parts == nil, p.mimeType == nil, p.body?.data != nil { return decodeBase64(p.body?.data) }
+        if let p, p.parts == nil, p.mimeType == nil, p.body?.data != nil { return decodeText(p) }
         return ""
     }
 
     private func extractHTML(_ p: Payload?) -> String {
         guard let part = findPart(p, where: { ($0.mimeType ?? "").lowercased() == "text/html" && $0.body?.data != nil })
         else { return "" }
-        return decodeBase64(part.body?.data)
+        return decodeText(part)
     }
 
     /// Readable text from an HTML-only email.
@@ -419,9 +437,46 @@ private struct GmailMessage: Decodable {
         for (entity, char) in [("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&rsquo;", "'"), ("&zwnj;", "")] {
             s = s.replacingOccurrences(of: entity, with: char)
         }
+        s = decodeNumericEntities(s)
         s = s.replacingOccurrences(of: "[ \t]+", with: " ", options: .regularExpression)
              .replacingOccurrences(of: "\n\\s*\n+", with: "\n", options: .regularExpression)
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Turns codes such as &#8217; and &#x2019; into the characters they stand for.
+    static func decodeNumericEntities(_ text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "&#(x[0-9a-f]{1,6}|[0-9]{1,7});", options: .caseInsensitive) else { return text }
+        let result = NSMutableString(string: text)
+        for match in regex.matches(in: text, range: NSRange(location: 0, length: result.length)).reversed() {
+            let code = result.substring(with: match.range(at: 1)).lowercased()
+            let value = code.hasPrefix("x") ? UInt32(code.dropFirst(), radix: 16) : UInt32(code)
+            guard let value, let scalar = Unicode.Scalar(value) else { continue }
+            result.replaceCharacters(in: match.range, with: String(Character(scalar)))
+        }
+        return result as String
+    }
+
+    /// The text of a part, in the character set that the email names.
+    private func decodeText(_ part: Payload) -> String {
+        guard let data = Self.decodeData(part.body?.data) else { return "" }
+        if let text = String(data: data, encoding: .utf8) { return text }
+        let type = part.headers?.first { $0.name.lowercased() == "content-type" }?.value ?? ""
+        if let range = type.range(of: "charset=[\"']?[A-Za-z0-9_.:-]+", options: [.regularExpression, .caseInsensitive]) {
+            let name = type[range].dropFirst("charset=".count).trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+            let encoding = CFStringConvertIANACharSetNameToEncoding(name as CFString)
+            if encoding != kCFStringEncodingInvalidId,
+               let text = String(data: data, encoding: .init(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding))) {
+                return text
+            }
+        }
+        return String(data: data, encoding: .windowsCP1252) ?? String(data: data, encoding: .isoLatin1) ?? ""
+    }
+
+    private static func decodeData(_ s: String?) -> Data? {
+        guard let s else { return nil }
+        var fixed = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while fixed.count % 4 != 0 { fixed += "=" }
+        return Data(base64Encoded: fixed, options: .ignoreUnknownCharacters)
     }
 
     private func decodeBase64(_ s: String?) -> String {
