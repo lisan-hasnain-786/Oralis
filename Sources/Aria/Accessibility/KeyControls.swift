@@ -129,6 +129,7 @@ private struct FullHeightPage<Content: View>: NSViewRepresentable {
         scroll.contentView = TopClipView()
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
+        scroll.verticalScroller?.refusesFirstResponder = true // Tab goes past the scroll bar
         let page = NSHostingView(rootView: content)
         page.translatesAutoresizingMaskIntoConstraints = false
         scroll.documentView = page
