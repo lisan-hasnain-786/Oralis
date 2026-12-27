@@ -27,6 +27,7 @@
 		5231C2DA0C298164F6141761 /* VoicePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 510646DB5B4BDD204A4BD0A1 /* VoicePreferences.swift */; };
 		5B866C85CB0E8072F508A5FE /* BatchActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E6D7FEDF4F0B712B1A485FB /* BatchActionBar.swift */; };
 		5DE036005061934DE156AD8D /* AccessibilityLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE2E3BF5C6B0A0416048E43C /* AccessibilityLabels.swift */; };
+		1C9A57EDA5FDB7812C6042A1 /* KeyControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CC027B25084095742EBD13 /* KeyControls.swift */; };
 		5E5C7A19D1CBBB20F6C826C7 /* ContactLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8763A402EC59BC8EFF62EFEE /* ContactLookup.swift */; };
 		5F58236BD144D714A0A0BA5A /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E8FD170FE17CEACAA514CF /* SpeechService.swift */; };
 		794BEEA854B7EF9C68950EE5 /* AccountSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AA68EB5293B863DBD22553 /* AccountSetupView.swift */; };
@@ -129,6 +130,7 @@
 		F201EFBA6A1EB8487D6F220D /* FloatingPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingPanelView.swift; sourceTree = "<group>"; };
 		F4D86ADF7D928FB7F81452DB /* IMAPService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMAPService.swift; sourceTree = "<group>"; };
 		FE2E3BF5C6B0A0416048E43C /* AccessibilityLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityLabels.swift; sourceTree = "<group>"; };
+		C7CC027B25084095742EBD13 /* KeyControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyControls.swift; sourceTree = "<group>"; };
 		FF670AD3D6B7342AD92FDFE5 /* UnsubscribeBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsubscribeBrowser.swift; sourceTree = "<group>"; };
 		"TEMP_89CCD527-ACBA-459D-94A7-F7AC91C1477A" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -258,6 +260,7 @@
 			isa = PBXGroup;
 			children = (
 				FE2E3BF5C6B0A0416048E43C /* AccessibilityLabels.swift */,
+				C7CC027B25084095742EBD13 /* KeyControls.swift */,
 				0185F652AE245BEA5C5033A8 /* VoiceCommandHandler.swift */,
 			);
 			path = Accessibility;
@@ -377,6 +380,7 @@
 			files = (
 				9C535C65D4DC6F0422C250F9 /* AIAgentService.swift in Sources */,
 				5DE036005061934DE156AD8D /* AccessibilityLabels.swift in Sources */,
+				1C9A57EDA5FDB7812C6042A1 /* KeyControls.swift in Sources */,
 				794BEEA854B7EF9C68950EE5 /* AccountSetupView.swift in Sources */,
 				8D1E14D209E24A6D917B786D /* AgentMessage.swift in Sources */,
 				EEEBE3A1F15AF7055B14440E /* AgentPanelView.swift in Sources */,

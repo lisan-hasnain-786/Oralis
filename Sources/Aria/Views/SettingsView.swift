@@ -86,7 +86,7 @@ struct AccountsDetailView: View {
     @Binding var showAdd: Bool
 
     var body: some View {
-        ScrollView {
+        FocusScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 DetailHeader(
                     title: "Email Accounts",
@@ -218,7 +218,7 @@ struct UpdatesDetailView: View {
     @ObservedObject var updater: UpdateChecker
 
     var body: some View {
-        ScrollView {
+        FocusScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 DetailHeader(
                     title: "Updates",
@@ -308,7 +308,7 @@ struct UpdatesDetailView: View {
 
 struct AboutDetailView: View {
     var body: some View {
-        ScrollView {
+        FocusScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 DetailHeader(
                     title: "About Oralis",

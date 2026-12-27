@@ -39,17 +39,11 @@ struct TalkView: View {
             }
             Spacer()
             if appState.accounts.count > 1 {
-                Menu {
-                    ForEach(appState.accounts) { acc in
-                        Button(acc.emailAddress) {
-                            appState.select(acc)
-                        }
-                    }
-                } label: {
-                    Image(systemName: "person.2.fill")
-                        .accessibilityLabel("Switch account")
-                }
-                .menuStyle(.borderlessButton)
+                KeyPopUp("Account", selection: Binding(
+                    get: { appState.selectedAccount?.id },
+                    set: { id in if let account = appState.accounts.first(where: { $0.id == id }) { appState.select(account) } }
+                ), items: appState.accounts.map { ($0.id, $0.emailAddress) })
+                    .fixedSize()
             }
         }
         .padding(.horizontal, 20)
